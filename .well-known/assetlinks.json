@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.wesleycbs76del.controlevalidade",
+        "sha256_cert_fingerprints": ["32:07:46:64:3B:04:43:D5:79:69:45:7A:35:4E:60:ED:9E:DE:92:BB:AD:4F:52:34:DC:91:D3:C2:7C:84:EC:3A"]
+      }
+    }]
