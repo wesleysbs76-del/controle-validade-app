@@ -816,7 +816,6 @@
     });
   </script>
 
-
 <style id="modo-play-somente-validade">
   body.somente-validade-play #btnControlFlutuante,
   body.somente-validade-play #btnEscutaContinua {
@@ -824,19 +823,13 @@
   }
 </style>
 <style id="liberar-checklist-play">
-  body.somente-validade-play #telaModuloExtra:not(.hidden),
-  body.somente-validade-play #telaModuloExtra:not(.hidden) [id^="ckTela"]:not(.hidden),
-  body.somente-validade-play [id^="ckTela"]:not(.hidden) {
-    display: block !important;
+  body.somente-validade-play #moduloChecklist:not(.hidden),
+  body.somente-validade-play #moduloChecklist [id^="ckTela"]:not(.hidden) {
     visibility: visible !important;
     opacity: 1 !important;
   }
-  body.somente-validade-play #telaModuloExtra .hidden,
-  body.somente-validade-play [id^="ckTela"].hidden {
+  body.somente-validade-play #moduloChecklist .hidden {
     display: none !important;
-  }
-  body.somente-validade-play #telaModuloExtra:not(.hidden) button {
-    display: flex !important;
   }
 </style>
 
@@ -7587,7 +7580,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
 
     let moduloAtivo = null;
 
-    function abrirModuloDireto(modId) {
+        function abrirModuloDireto(modId) {
       moduloAtivo = modId;
 
       const menu = document.getElementById("telaMenuPrincipal");
@@ -7598,30 +7591,40 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
 
       const app = document.getElementById("appConteudo");
       const extra = document.getElementById("telaModuloExtra");
+      const modCk = document.getElementById("moduloChecklist");
 
       if (modId === "validade") {
         if (extra) {
           extra.classList.add("hidden");
           extra.style.setProperty("display", "none", "important");
         }
+        if (modCk) modCk.style.setProperty("display", "none", "important");
         if (app) {
           app.classList.remove("hidden");
           app.style.setProperty("display", "block", "important");
         }
         if (typeof window.renderizarRelatorio === "function") window.renderizarRelatorio();
-            } else if (modId === "checklist") {
+      } else if (modId === "checklist") {
         if (app) {
           app.classList.add("hidden");
           app.style.setProperty("display", "none", "important");
         }
         if (extra) {
-          extra.classList.remove("hidden");
-          extra.style.setProperty("display", "block", "important");
+          extra.classList.add("hidden");
+          extra.style.setProperty("display", "none", "important");
         }
-        if (typeof window.abrirOpcoesVistoria === "function") {
-          window.abrirOpcoesVistoria();
+        if (modCk) {
+          modCk.classList.remove("hidden");
+          modCk.style.setProperty("display", "block", "important");
         }
-        
+        document.querySelectorAll("#moduloChecklist .ck-etapa").forEach(function (etapa) {
+          etapa.style.display = "none";
+        });
+        const tela0 = document.getElementById("ckTela0");
+        if (tela0) {
+          tela0.classList.remove("hidden");
+          tela0.style.display = "block";
+        }
       }
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -7631,7 +7634,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
 
     window.voltarMenuPrincipal = function () {
       moduloAtivo = null;
-      ["appConteudo", "telaModuloExtra"].forEach(function (id) {
+      ["appConteudo", "telaModuloExtra", "moduloChecklist"].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) {
           el.classList.add("hidden");
@@ -7646,6 +7649,8 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+    window.fecharModuloChecklist = window.voltarMenuPrincipal;
+      
     function ligarCardsNoMenu() {
       const grid = document.getElementById("gridModulosSuperControl");
       if (!grid) return;
