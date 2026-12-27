@@ -1627,7 +1627,7 @@
 
 <script>
     const CHAVE_CATALOGO = "validade_catalogo_v1";
-    const CHAVE_REGISTROS = "validade_registros_v1";
+    const CHAVE_REGISTROS = "validade_registros_play_v1";
     const CHAVE_NOTIF = "validade_notif_cfg_v1";
     const PRAZOS_NOTIF_VALIDOS = [1, 10, 20, 30];
 
@@ -6316,12 +6316,25 @@ window.abrirModuloSC = function (modId) {
     app.classList.remove("hidden");
     app.style.display = "block";
   }
-  const menu = document.getElementById("gridModulosSuperControl")?.closest(".step-box, section, div");
+  const menu = document.getElementById("telaMenuPrincipal");
   if (menu && menu !== app && !menu.contains(app)) {
     menu.classList.add("hidden");
     menu.style.display = "none";
   }
   if (typeof renderizarRelatorio === "function") renderizarRelatorio();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.voltarMenuPrincipal = function () {
+  const app = document.getElementById("appConteudo");
+  if (app) {
+    app.classList.add("hidden");
+    app.style.display = "none";
+  }
+  const menu = document.getElementById("telaMenuPrincipal");
+  if (menu) {
+    menu.classList.remove("hidden");
+    menu.style.display = "";
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
