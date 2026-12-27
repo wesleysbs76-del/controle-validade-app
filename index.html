@@ -7578,6 +7578,33 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       modulos: ["validade", "checklist"]
     };
 
+    const MODULOS_PADRAO = [
+      { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+      { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
+    ];
+
+    function garantirCardsNoMenu() {
+      const grid = document.getElementById("gridModulosSuperControl");
+      if (!grid || grid.children.length >= 2) return;
+
+      grid.innerHTML = "";
+      MODULOS_PADRAO.forEach(function (mod) {
+        const card = document.createElement("div");
+        card.className = "sc-card " + mod.cor;
+        card.style.setProperty("display", "flex", "important");
+        card.onclick = function () {
+          if (typeof window.abrirModuloSC === "function") {
+            window.abrirModuloSC(mod.id);
+          }
+        };
+        card.innerHTML =
+          '<div class="sc-card-icon">' + mod.icone + "</div>" +
+          '<div class="sc-card-title">' + mod.titulo + "</div>" +
+          '<div class="sc-card-sub">' + mod.sub + "</div>";
+        grid.appendChild(card);
+      });
+    }
+
     function aplicarModoLocalSemLogin() {
       const jaTemSessaoReal =
         typeof window.perfilAtual === "object" &&
@@ -7585,61 +7612,45 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
         !window.perfilAtual.modoLocal &&
         window.perfilAtual.uid;
 
-      if (jaTemSessaoReal) return;
+      if (!jaTemSessaoReal) {
+        window.perfilAtual = PERFIL_LOCAL;
 
-      window.perfilAtual = PERFIL_LOCAL;
-
-      // Esconde telas de login comuns caso estejam visíveis
-      ["telaLogin", "boxLogin", "modalLogin", "overlayLogin"].forEach(function (id) {
-        const el = document.getElementById(id);
-        if (el) {
-          el.classList.add("hidden");
-          el.style.display = "none";
-        }
-      });
-
-      // Garante que o menu principal fique liberado
-      const menu = document.getElementById("telaMenuPrincipal");
-      const app = document.getElementById("appConteudo");
-      const extra = document.getElementById("telaModuloExtra");
-      const algumModuloAberto =
-        (app && !app.classList.contains("hidden") && app.style.display !== "none") ||
-        (extra && !extra.classList.contains("hidden") && extra.style.display !== "none");
-
-      if (menu && !algumModuloAberto) {
-        menu.classList.remove("hidden");
-        menu.style.display = "";
-      }
-
-      // Garante os dois cards (validade e checklist) visíveis no menu
-      const grid = document.getElementById("gridModulosSuperControl");
-      if (grid && grid.children.length < 2 && typeof window.abrirModuloSC === "function") {
-        grid.innerHTML = "";
-        [
-          { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
-          { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
-        ].forEach(function (mod) {
-          const card = document.createElement("div");
-          card.className = "sc-card " + mod.cor;
-          card.onclick = function () { window.abrirModuloSC(mod.id); };
-          card.innerHTML =
-            '<div class="sc-card-icon">' + mod.icone + "</div>" +
-            '<div class="sc-card-title">' + mod.titulo + "</div>" +
-            '<div class="sc-card-sub">' + mod.sub + "</div>";
-          grid.appendChild(card);
+        ["telaLogin", "boxLogin", "modalLogin", "overlayLogin"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.add("hidden");
+            el.style.display = "none";
+          }
         });
+
+        const menu = document.getElementById("telaMenuPrincipal");
+        const app = document.getElementById("appConteudo");
+        const extra = document.getElementById("telaModuloExtra");
+        const algumModuloAberto =
+          (app && !app.classList.contains("hidden") && app.style.display !== "none") ||
+          (extra && !extra.classList.contains("hidden") && extra.style.display !== "none");
+
+        if (menu && !algumModuloAberto) {
+          menu.classList.remove("hidden");
+          menu.style.display = "";
+        }
       }
 
-      // Cria o botão opcional "Entrar / Equipe" no canto superior direito
+      garantirCardsNoMenu();
+
       if (!document.getElementById("btnLoginOpcionalPlay")) {
         const btn = document.createElement("button");
         btn.id = "btnLoginOpcionalPlay";
         btn.type = "button";
         btn.textContent = "Entrar / Equipe";
         btn.style.cssText =
-          "position:fixed;top:10px;right:10px;z-index:9999;padding:6px 12px;" +
-          "border-radius:999px;border:1px solid rgba(255,255,255,.35);" +
-          "background:#0f2a4a;color:#fff;font-size:12px;font-weight:600;cursor:pointer;";
+          "position:fixed !important;top:10px !important;right:12px !important;" +
+          "left:auto !important;width:auto !important;min-width:0 !important;" +
+          "display:inline-block !important;z-index:9999 !important;" +
+          "padding:6px 12px !important;margin:0 !important;border-radius:999px !important;" +
+          "border:1px solid rgba(255,255,255,.35) !important;background:#0f2a4a !important;" +
+          "color:#fff !important;font-size:12px !important;font-weight:600 !important;" +
+          "line-height:1.2 !important;cursor:pointer !important;";
         btn.onclick = function () {
           const telaLogin =
             document.getElementById("telaLogin") ||
@@ -7656,13 +7667,13 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       }
     }
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", function () {
-        setTimeout(aplicarModoLocalSemLogin, 150);
-      });
-    } else {
-      setTimeout(aplicarModoLocalSemLogin, 150);
-    }
+    aplicarModoLocalSemLogin();
+    let tentativas = 0;
+    const vigia = setInterval(function () {
+      tentativas++;
+      aplicarModoLocalSemLogin();
+      if (tentativas >= 20) clearInterval(vigia);
+    }, 300);
   })();
 </script>
   </body>
