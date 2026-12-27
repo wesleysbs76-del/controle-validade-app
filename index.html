@@ -7583,7 +7583,11 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
     ];
 
+    let moduloAtivo = null;
+
     function abrirModuloDireto(modId) {
+      moduloAtivo = modId;
+
       const menu = document.getElementById("telaMenuPrincipal");
       if (menu) {
         menu.classList.add("hidden");
@@ -7623,6 +7627,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
     window.abrirModuloSC = abrirModuloDireto;
 
     window.voltarMenuPrincipal = function () {
+      moduloAtivo = null;
       ["appConteudo", "telaModuloExtra"].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) {
@@ -7641,6 +7646,8 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
     function ligarCardsNoMenu() {
       const grid = document.getElementById("gridModulosSuperControl");
       if (!grid) return;
+
+      grid.style.setProperty("display", "grid", "important");
 
       if (grid.children.length < 2) {
         grid.innerHTML = "";
@@ -7662,6 +7669,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
         const modId =
           card.getAttribute("data-mod-id") ||
           (card.classList.contains("bg-checklist") || idx === 1 ? "checklist" : "validade");
+        card.style.setProperty("display", "flex", "important");
         card.style.setProperty("cursor", "pointer", "important");
         card.onclick = function (e) {
           e.preventDefault();
@@ -7681,6 +7689,21 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       if (!jaTemSessaoReal) {
         window.perfilAtual = PERFIL_LOCAL;
         ["telaLogin", "boxLogin", "modalLogin", "overlayLogin"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.add("hidden");
+            el.style.setProperty("display", "none", "important");
+          }
+        });
+      }
+
+      if (!moduloAtivo) {
+        const menu = document.getElementById("telaMenuPrincipal");
+        if (menu) {
+          menu.classList.remove("hidden");
+          menu.style.setProperty("display", "block", "important");
+        }
+        ["appConteudo", "telaModuloExtra"].forEach(function (id) {
           const el = document.getElementById(id);
           if (el) {
             el.classList.add("hidden");
