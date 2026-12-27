@@ -82,9 +82,19 @@
 
       <div class="bloco-branco">
         <label for="valCodigo" class="label-bloco">1. Código de Barras ou Código Interno</label>
-        <button type="button" class="btn-azul" onclick="document.getElementById('valFotoCodigo').click()">Ler Código com Câmera</button>
+        <button type="button" class="btn-azul" onclick="abrirLeitorCodigoBarras()">Ler Código de Barras</button>
         <button type="button" class="btn-claro" onclick="document.getElementById('valFotoCodigo').click()">Ler Código por Foto</button>
         <input type="file" id="valFotoCodigo" accept="image/*" capture="environment" hidden onchange="avisoFotoCodigo(event)">
+        <div id="boxLeitorBarras" class="box-leitor-barras" hidden>
+          <div id="leitorBarrasArea" class="leitor-barras-area">
+            <video id="videoLeitorBarras" class="video-leitor-barras" playsinline muted></video>
+            <div class="mira-codigo-barras">
+              <span class="linha-laser"></span>
+            </div>
+          </div>
+          <p id="statusLeitorBarras" class="texto-apoio espaco-topo-pequeno">Aponte a câmera para o código de barras.</p>
+          <button type="button" class="btn-claro espaco-topo-pequeno sem-margem" onclick="fecharLeitorCodigoBarras()">Fechar Câmera</button>
+        </div>
 
         <div class="campo-com-limpar">
           <input type="text" id="valCodigo" class="input-padrao" inputmode="numeric" placeholder="Bipe ou digite (ex: 10006)">
