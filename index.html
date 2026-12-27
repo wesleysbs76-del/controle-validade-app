@@ -7553,21 +7553,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
             </div>
         </div>
     </div>
-    <script id="auto-abrir-validade-play">
-  (function () {
-    let abriu = false;
-    const timer = setInterval(function () {
-      if (abriu) return clearInterval(timer);
-      const card = document.querySelector(".bg-validade");
-      if (card && card.offsetParent !== null) {
-        abriu = true;
-        clearInterval(timer);
-        card.click();
-      }
-    }, 250);
-    setTimeout(function () { clearInterval(timer); }, 20000);
-  })();
-</script>
+   
 <script id="acesso-livre-play">
   (function () {
     const PERFIL_LOCAL = {
