@@ -823,9 +823,20 @@
     display: none !important;
   }
 </style>
+<style id="liberar-checklist-play">
+  body.somente-validade-play #telaModuloExtra:not(.hidden),
+  body.somente-validade-play #ckTela08:not(.hidden),
+  body.somente-validade-play [id^="ckTela"]:not(.hidden) {
+    display: block !important;
+  }
+  body.somente-validade-play #ckTela08 button,
+  body.somente-validade-play [id^="ckTela"] button {
+    display: flex !important;
+  }
+</style>
+
 </head>
 <body class="somente-validade-play">
-
 
 <div class="container">
     <h2 class="no-print preview-ocultar" style="color:#0F2A4A;">Controle de Validade</h2>
@@ -7593,7 +7604,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
           app.style.setProperty("display", "block", "important");
         }
         if (typeof window.renderizarRelatorio === "function") window.renderizarRelatorio();
-      } else if (modId === "checklist") {
+            } else if (modId === "checklist") {
         if (app) {
           app.classList.add("hidden");
           app.style.setProperty("display", "none", "important");
@@ -7604,6 +7615,11 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
         }
         if (typeof window.abrirOpcoesVistoria === "function") {
           window.abrirOpcoesVistoria();
+        }
+        const tela08 = document.getElementById("ckTela08");
+        if (tela08) {
+          tela08.classList.remove("hidden");
+          tela08.style.setProperty("display", "block", "important");
         }
       }
 
