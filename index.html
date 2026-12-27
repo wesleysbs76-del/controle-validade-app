@@ -3302,21 +3302,6 @@ th { background: #f1f5f9; }
 <tbody>${linhasHtml}</tbody>
 </table>
 
-<script id="auto-abrir-validade-play">
-  (function () {
-    let abriu = false;
-    const timer = setInterval(function () {
-      if (abriu) return clearInterval(timer);
-      const card = document.querySelector('.bg-validade');
-      if (card && card.offsetParent !== null) {
-        abriu = true;
-        clearInterval(timer);
-        card.click();
-      }
-    }, 250);
-    setTimeout(function () { clearInterval(timer); }, 20000);
-  })();
-</script>
 </body>
 </html>`;
 
@@ -4684,6 +4669,7 @@ window.renderizarRelatorioChecklist = function(filtro) {
   const setoresKeys = Object.keys(resumo);
   tbodyResumo.innerHTML = setoresKeys.length
     ? setoresKeys.map(s => `
+    
         <tr>
           <td><strong>${s}</strong></td>
           <td style="color:#ea580c;font-weight:bold;">${resumo[s].aberto}</td>
@@ -5880,6 +5866,7 @@ function renderizarListaRelatoriosAnotacoes() {
     `).join("");
 
     return `
+ 
       <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:5px solid #0f2942; border-radius:10px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px solid #f1f5f9;">
           <div>
@@ -5899,7 +5886,8 @@ function renderizarListaRelatoriosAnotacoes() {
           <button type="button" onclick="excluirRelatorioAnotacao('${rel.id}')" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:8px 12px; border-radius:8px; font-weight:700; font-size:0.84rem; cursor:pointer;">🗑️</button>
         </div>
       </div>
-    `;
+    `
+
   }).join("");
 }
 
@@ -6194,7 +6182,7 @@ window.apagarPendenciaAdmin = function (vistoriaId, itemId) {
             let itensNuvem = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
 
             // Busca também os registros antigos salvos em loja_principal quando estiver na loja_01
-            if (perfilAtual.lojaId === "loja_01") {
+            if (false) {
                 try {
                     const { getDocs } = await import(base + "firebase-firestore.js");
                     const snapAntigo = await getDocs(query(collection(db, "play_lojas", "loja_principal", "validades"), orderBy("data", "asc")));
@@ -6278,7 +6266,7 @@ function conectarEscutaVistorias() {
 }
 
     function renderizarMenuSuperControl() {
-        const ehAdmin = perfilAtual.papel === "admin";
+        const ehAdmin = false;
         const todosIdsModulos = MODULOS_SC.map(m => m.id);
 
         // Administrador vê TODAS as lojas e TODOS os 6 botões automaticamente
@@ -6463,9 +6451,13 @@ window.salvarPermissoesUsuario = async function () {
             return;
         }
 
-        perfilAtual = snap.data();
+        perfilAtual = snap.data() || {};
+  const uidPlay = (typeof user !== "undefined" && user && user.uid) || (typeof auth !== "undefined" && auth.currentUser && auth.currentUser.uid);
+  if (uidPlay) {
+    perfilAtual.lojaId = "usr_" + uidPlay;
+  }
         if (perfilAtual.lojaId === "loja_principal") perfilAtual.lojaId = "loja_01";
-        const ehAdmin = perfilAtual.papel === "admin";
+        const ehAdmin = false;
 
         boxLogin.classList.add("hidden");
         appConteudo.classList.add("hidden");
@@ -6926,7 +6918,8 @@ function falarRespostaControl(texto) {
   if (!vozFaladaControlAtiva || !("speechSynthesis" in window) || !texto) return;
 
   const limpo = String(texto)
-    .replace(/[*#_`]/g, "")
+
+    .replace(/[*#\x60]/g, "")
     .replace(/\b(Bom dia|Boa tarde|Boa noite|Oi|Olá),\s*/gi, "$1 ")
     .replace(/[\r\n]+/g, ". ")
     .replace(/\s+/g, " ")
@@ -7507,5 +7500,21 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
                 <button type="button" onclick="testarVozControl()" style="width:auto; margin:0; padding:6px 10px; font-size:12px; background:#E2E8F0; color:#0F2A4A; border-radius:8px;">Testar</button>
             </div>
         </div>
-    </div></body>
+    </div>
+    <script id="auto-abrir-validade-play">
+  (function () {
+    let abriu = false;
+    const timer = setInterval(function () {
+      if (abriu) return clearInterval(timer);
+      const card = document.querySelector(".bg-validade");
+      if (card && card.offsetParent !== null) {
+        abriu = true;
+        clearInterval(timer);
+        card.click();
+      }
+    }, 250);
+    setTimeout(function () { clearInterval(timer); }, 20000);
+  })();
+</script>
+  </body>
 </html>
