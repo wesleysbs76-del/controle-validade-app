@@ -825,12 +825,17 @@
 </style>
 <style id="liberar-checklist-play">
   body.somente-validade-play #telaModuloExtra:not(.hidden),
-  body.somente-validade-play #ckTela08:not(.hidden),
+  body.somente-validade-play #telaModuloExtra:not(.hidden) [id^="ckTela"]:not(.hidden),
   body.somente-validade-play [id^="ckTela"]:not(.hidden) {
     display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
-  body.somente-validade-play #ckTela08 button,
-  body.somente-validade-play [id^="ckTela"] button {
+  body.somente-validade-play #telaModuloExtra .hidden,
+  body.somente-validade-play [id^="ckTela"].hidden {
+    display: none !important;
+  }
+  body.somente-validade-play #telaModuloExtra:not(.hidden) button {
     display: flex !important;
   }
 </style>
@@ -7616,11 +7621,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
         if (typeof window.abrirOpcoesVistoria === "function") {
           window.abrirOpcoesVistoria();
         }
-        const tela08 = document.getElementById("ckTela08");
-        if (tela08) {
-          tela08.classList.remove("hidden");
-          tela08.style.setProperty("display", "block", "important");
-        }
+        
       }
 
       window.scrollTo({ top: 0, behavior: "smooth" });
