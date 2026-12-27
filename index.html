@@ -4962,7 +4962,15 @@ window.compartilharValidadeWhatsApp = async function () {
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    let perfilAtual = null;
+    let perfilAtual = window.perfilAtual || {
+  nome: "Modo Local",
+  papel: "admin",
+  lojaId: "local_play",
+  modoLocal: true,
+  modulos: ["validade", "checklist"]
+};
+window.perfilAtual = perfilAtual;
+
     let cancelarEscuta = null;
     let criandoPerfil = false;
 
@@ -7558,6 +7566,103 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       }
     }, 250);
     setTimeout(function () { clearInterval(timer); }, 20000);
+  })();
+</script>
+<script id="acesso-livre-play">
+  (function () {
+    const PERFIL_LOCAL = {
+      nome: "Modo Local",
+      papel: "admin",
+      lojaId: "local_play",
+      modoLocal: true,
+      modulos: ["validade", "checklist"]
+    };
+
+    function aplicarModoLocalSemLogin() {
+      const jaTemSessaoReal =
+        typeof window.perfilAtual === "object" &&
+        window.perfilAtual &&
+        !window.perfilAtual.modoLocal &&
+        window.perfilAtual.uid;
+
+      if (jaTemSessaoReal) return;
+
+      window.perfilAtual = PERFIL_LOCAL;
+
+      // Esconde telas de login comuns caso estejam visíveis
+      ["telaLogin", "boxLogin", "modalLogin", "overlayLogin"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.style.display = "none";
+        }
+      });
+
+      // Garante que o menu principal fique liberado
+      const menu = document.getElementById("telaMenuPrincipal");
+      const app = document.getElementById("appConteudo");
+      const extra = document.getElementById("telaModuloExtra");
+      const algumModuloAberto =
+        (app && !app.classList.contains("hidden") && app.style.display !== "none") ||
+        (extra && !extra.classList.contains("hidden") && extra.style.display !== "none");
+
+      if (menu && !algumModuloAberto) {
+        menu.classList.remove("hidden");
+        menu.style.display = "";
+      }
+
+      // Garante os dois cards (validade e checklist) visíveis no menu
+      const grid = document.getElementById("gridModulosSuperControl");
+      if (grid && grid.children.length < 2 && typeof window.abrirModuloSC === "function") {
+        grid.innerHTML = "";
+        [
+          { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+          { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
+        ].forEach(function (mod) {
+          const card = document.createElement("div");
+          card.className = "sc-card " + mod.cor;
+          card.onclick = function () { window.abrirModuloSC(mod.id); };
+          card.innerHTML =
+            '<div class="sc-card-icon">' + mod.icone + "</div>" +
+            '<div class="sc-card-title">' + mod.titulo + "</div>" +
+            '<div class="sc-card-sub">' + mod.sub + "</div>";
+          grid.appendChild(card);
+        });
+      }
+
+      // Cria o botão opcional "Entrar / Equipe" no canto superior direito
+      if (!document.getElementById("btnLoginOpcionalPlay")) {
+        const btn = document.createElement("button");
+        btn.id = "btnLoginOpcionalPlay";
+        btn.type = "button";
+        btn.textContent = "Entrar / Equipe";
+        btn.style.cssText =
+          "position:fixed;top:10px;right:10px;z-index:9999;padding:6px 12px;" +
+          "border-radius:999px;border:1px solid rgba(255,255,255,.35);" +
+          "background:#0f2a4a;color:#fff;font-size:12px;font-weight:600;cursor:pointer;";
+        btn.onclick = function () {
+          const telaLogin =
+            document.getElementById("telaLogin") ||
+            document.getElementById("boxLogin") ||
+            document.getElementById("modalLogin");
+          if (telaLogin) {
+            telaLogin.classList.remove("hidden");
+            telaLogin.style.display = "flex";
+          } else if (typeof window.abrirTelaLogin === "function") {
+            window.abrirTelaLogin();
+          }
+        };
+        document.body.appendChild(btn);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(aplicarModoLocalSemLogin, 150);
+      });
+    } else {
+      setTimeout(aplicarModoLocalSemLogin, 150);
+    }
   })();
 </script>
   </body>
