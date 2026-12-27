@@ -7583,25 +7583,91 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
       { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
     ];
 
-    function garantirCardsNoMenu() {
-      const grid = document.getElementById("gridModulosSuperControl");
-      if (!grid || grid.children.length >= 2) return;
+    function abrirModuloDireto(modId) {
+      const menu = document.getElementById("telaMenuPrincipal");
+      if (menu) {
+        menu.classList.add("hidden");
+        menu.style.setProperty("display", "none", "important");
+      }
 
-      grid.innerHTML = "";
-      MODULOS_PADRAO.forEach(function (mod) {
-        const card = document.createElement("div");
-        card.className = "sc-card " + mod.cor;
-        card.style.setProperty("display", "flex", "important");
-        card.onclick = function () {
-          if (typeof window.abrirModuloSC === "function") {
-            window.abrirModuloSC(mod.id);
-          }
+      const app = document.getElementById("appConteudo");
+      const extra = document.getElementById("telaModuloExtra");
+
+      if (modId === "validade") {
+        if (extra) {
+          extra.classList.add("hidden");
+          extra.style.setProperty("display", "none", "important");
+        }
+        if (app) {
+          app.classList.remove("hidden");
+          app.style.setProperty("display", "block", "important");
+        }
+        if (typeof window.renderizarRelatorio === "function") window.renderizarRelatorio();
+      } else if (modId === "checklist") {
+        if (app) {
+          app.classList.add("hidden");
+          app.style.setProperty("display", "none", "important");
+        }
+        if (extra) {
+          extra.classList.remove("hidden");
+          extra.style.setProperty("display", "block", "important");
+        }
+        if (typeof window.abrirOpcoesVistoria === "function") {
+          window.abrirOpcoesVistoria();
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.abrirModuloSC = abrirModuloDireto;
+
+    window.voltarMenuPrincipal = function () {
+      ["appConteudo", "telaModuloExtra"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.style.setProperty("display", "none", "important");
+        }
+      });
+      const menu = document.getElementById("telaMenuPrincipal");
+      if (menu) {
+        menu.classList.remove("hidden");
+        menu.style.setProperty("display", "block", "important");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    function ligarCardsNoMenu() {
+      const grid = document.getElementById("gridModulosSuperControl");
+      if (!grid) return;
+
+      if (grid.children.length < 2) {
+        grid.innerHTML = "";
+        MODULOS_PADRAO.forEach(function (mod) {
+          const card = document.createElement("div");
+          card.className = "sc-card " + mod.cor;
+          card.setAttribute("data-mod-id", mod.id);
+          card.style.setProperty("display", "flex", "important");
+          card.style.setProperty("cursor", "pointer", "important");
+          card.innerHTML =
+            '<div class="sc-card-icon">' + mod.icone + "</div>" +
+            '<div class="sc-card-title">' + mod.titulo + "</div>" +
+            '<div class="sc-card-sub">' + mod.sub + "</div>";
+          grid.appendChild(card);
+        });
+      }
+
+      Array.from(grid.children).forEach(function (card, idx) {
+        const modId =
+          card.getAttribute("data-mod-id") ||
+          (card.classList.contains("bg-checklist") || idx === 1 ? "checklist" : "validade");
+        card.style.setProperty("cursor", "pointer", "important");
+        card.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          abrirModuloDireto(modId);
         };
-        card.innerHTML =
-          '<div class="sc-card-icon">' + mod.icone + "</div>" +
-          '<div class="sc-card-title">' + mod.titulo + "</div>" +
-          '<div class="sc-card-sub">' + mod.sub + "</div>";
-        grid.appendChild(card);
       });
     }
 
@@ -7614,29 +7680,16 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
 
       if (!jaTemSessaoReal) {
         window.perfilAtual = PERFIL_LOCAL;
-
         ["telaLogin", "boxLogin", "modalLogin", "overlayLogin"].forEach(function (id) {
           const el = document.getElementById(id);
           if (el) {
             el.classList.add("hidden");
-            el.style.display = "none";
+            el.style.setProperty("display", "none", "important");
           }
         });
-
-        const menu = document.getElementById("telaMenuPrincipal");
-        const app = document.getElementById("appConteudo");
-        const extra = document.getElementById("telaModuloExtra");
-        const algumModuloAberto =
-          (app && !app.classList.contains("hidden") && app.style.display !== "none") ||
-          (extra && !extra.classList.contains("hidden") && extra.style.display !== "none");
-
-        if (menu && !algumModuloAberto) {
-          menu.classList.remove("hidden");
-          menu.style.display = "";
-        }
       }
 
-      garantirCardsNoMenu();
+      ligarCardsNoMenu();
 
       if (!document.getElementById("btnLoginOpcionalPlay")) {
         const btn = document.createElement("button");
@@ -7658,7 +7711,7 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
             document.getElementById("modalLogin");
           if (telaLogin) {
             telaLogin.classList.remove("hidden");
-            telaLogin.style.display = "flex";
+            telaLogin.style.setProperty("display", "flex", "important");
           } else if (typeof window.abrirTelaLogin === "function") {
             window.abrirTelaLogin();
           }
