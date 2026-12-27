@@ -129,21 +129,71 @@ function avancarIntro() {
 }
 
 /* Controle de Validade */
+let streamLeitorBarras = null;
+let timerLeitorBarras = null;
+let html5QrInstancia = null;
+let ultimoCodigoLido = "";
+let ultimoInstanteLeitura = 0;
+let idValidadeEmEdicao = null;
+let aguardandoCadastroBipe = false;
+
+function lerCatalogo() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVES.catalogo) || "{}");
+  } catch (_) {
+    return {};
+  }
+}
+
+function salvarNoCatalogo(codigo, descricao, departamento) {
+  const catalogo = lerCatalogo();
+  catalogo[codigo] = { descricao: descricao, setor: departamento };
+  localStorage.setItem(CHAVES.catalogo, JSON.stringify(catalogo));
+}
+
+function dataLocalIso(diasSomados) {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + (diasSomados || 0));
+  const ano = dt.getFullYear();
+  const mes = String(dt.getMonth() + 1).padStart(2, "0");
+  const dia = String(dt.getDate()).padStart(2, "0");
+  return ano + "-" + mes + "-" + dia;
+}
+
+function aplicarPeriodoPadraoValidade() {
+  const campoInicio = document.getElementById("valDataInicio");
+  const campoFim = document.getElementById("valDataFim");
+  if (campoInicio) campoInicio.value = dataLocalIso(0);
+  if (campoFim) campoFim.value = dataLocalIso(7);
+}
+
 function preencherSelectsSetores() {
   const valSetor = document.getElementById("valSetor");
-  const filtroSetor = document.getElementById("filtroSetorVal");
   if (valSetor) {
     valSetor.innerHTML = SETORES.map(function (s) {
       return '<option value="' + s + '">' + s + "</option>";
     }).join("");
   }
-  if (filtroSetor) {
-    filtroSetor.innerHTML =
-      '<option value="">Todos os setores</option>' +
-      SETORES.map(function (s) {
-        return '<option value="' + s + '">' + s + "</option>";
-      }).join("");
+
+  const listaChecks = document.getElementById("listaCheckSetoresVal");
+  if (listaChecks) {
+    listaChecks.innerHTML = SETORES.map(function (s) {
+      return (
+        '<label class="item-check-setor">' +
+          '<input type="checkbox" class="chk-filtro-setor-val" value="' + s + '">' +
+          "<span>" + s + "</span>" +
+        "</label>"
+      );
+    }).join("");
   }
+}
+
+function obterSetoresMarcadosValidade() {
+  const marcados = [];
+  document.querySelectorAll(".chk-filtro-setor-val:checked").forEach(function (el) {
+    marcados.push(el.value);
+  });
+  return marcados;
 }
 
 function avisoFotoCodigo(event) {
@@ -162,11 +212,196 @@ function limparCampoCodigo() {
   }
 }
 
+function tocarBipeLeitura() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const ganho = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1400, ctx.currentTime);
+    ganho.gain.setValueAtTime(0.25, ctx.currentTime);
+    osc.connect(ganho);
+    ganho.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.14);
+    setTimeout(function () {
+      ctx.close().catch(function () {});
+    }, 250);
+  } catch (_) {}
+
+  if (navigator.vibrate) {
+    navigator.vibrate(100);
+  }
+}
+
+function aoLerCodigoBarras(codigoLido) {
+  const limpo = String(codigoLido || "").trim();
+  if (!limpo || aguardandoCadastroBipe) return;
+
+  const agora = Date.now();
+  if (limpo === ultimoCodigoLido && agora - ultimoInstanteLeitura < 1500) {
+    return;
+  }
+  ultimoCodigoLido = limpo;
+  ultimoInstanteLeitura = agora;
+
+  tocarBipeLeitura();
+
+  const catalogo = lerCatalogo();
+  const cadastrado = catalogo[limpo];
+  const status = document.getElementById("statusLeitorBarras");
+
+  if (!cadastrado) {
+    aguardandoCadastroBipe = true;
+    idValidadeEmEdicao = null;
+    document.getElementById("valCodigo").value = limpo;
+    document.getElementById("valDescricao").value = "";
+    if (!document.getElementById("valData").value) {
+      document.getElementById("valData").value = dataLocalIso(0);
+    }
+    document.getElementById("valCamposExtras").hidden = false;
+    document.getElementById("btnValContinuar").textContent = "Cadastrar e Salvar Coleta";
+    document.getElementById("btnValExcluir").hidden = true;
+    if (status) {
+      status.textContent = "Código " + limpo + " sem cadastro. Informe o produto e o departamento abaixo.";
+    }
+    document.getElementById("valDescricao").focus();
+    return;
+  }
+
+  const data = document.getElementById("valData").value || dataLocalIso(0);
+  const lista = lerLista(CHAVES.validades);
+  const jaExisteMesmaData = lista.some(function (item) {
+    return item.codigo === limpo && item.data === data;
+  });
+
+  document.getElementById("valCodigo").value = "";
+
+  if (jaExisteMesmaData) {
+    if (status) {
+      status.textContent =
+        "Data e produto já cadastrado (" +
+        cadastrado.descricao +
+        " • " +
+        formatarDataBr(data) +
+        "). Pronto para a próxima coleta.";
+    }
+    return;
+  }
+
+  lista.unshift({
+    id: "VAL-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+    codigo: limpo,
+    descricao: cadastrado.descricao,
+    setor: cadastrado.setor,
+    data: data
+  });
+  salvarLista(CHAVES.validades, lista);
+
+  if (status) {
+    status.textContent = "Salvo: " + cadastrado.descricao + ". Aponte para o próximo.";
+  }
+  filtrarValidades();
+}
+
+async function abrirLeitorCodigoBarras() {
+  await fecharLeitorCodigoBarras();
+
+  const box = document.getElementById("boxLeitorBarras");
+  const video = document.getElementById("videoLeitorBarras");
+  const status = document.getElementById("statusLeitorBarras");
+  box.hidden = false;
+  status.textContent = "Aponte a câmera para o código de barras.";
+
+  if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    try {
+      const detector = new BarcodeDetector({
+        formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"]
+      });
+      streamLeitorBarras = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      video.hidden = false;
+      video.srcObject = streamLeitorBarras;
+      await video.play();
+
+      timerLeitorBarras = setInterval(async function () {
+        if (!streamLeitorBarras || video.readyState < 2) return;
+        try {
+          const codigos = await detector.detect(video);
+          if (codigos && codigos.length && codigos[0].rawValue) {
+            aoLerCodigoBarras(codigos[0].rawValue);
+          }
+        } catch (_) {}
+      }, 180);
+      return;
+    } catch (_) {
+      await fecharLeitorCodigoBarras();
+      box.hidden = false;
+    }
+  }
+
+  if (typeof Html5Qrcode !== "undefined") {
+    try {
+      video.hidden = true;
+      html5QrInstancia = new Html5Qrcode("leitorBarrasArea");
+      await html5QrInstancia.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 110 } },
+        function (textoDecodificado) {
+          aoLerCodigoBarras(textoDecodificado);
+        },
+        function () {}
+      );
+      return;
+    } catch (_) {}
+  }
+
+  status.textContent = "Não foi possível abrir a câmera. Verifique a permissão ou digite o código.";
+}
+
+async function fecharLeitorCodigoBarras() {
+  if (timerLeitorBarras) {
+    clearInterval(timerLeitorBarras);
+    timerLeitorBarras = null;
+  }
+  if (streamLeitorBarras) {
+    streamLeitorBarras.getTracks().forEach(function (t) { t.stop(); });
+    streamLeitorBarras = null;
+  }
+  if (html5QrInstancia) {
+    try {
+      await html5QrInstancia.stop();
+      html5QrInstancia.clear();
+    } catch (_) {}
+    html5QrInstancia = null;
+  }
+  const video = document.getElementById("videoLeitorBarras");
+  if (video) {
+    video.srcObject = null;
+    video.hidden = false;
+  }
+  const box = document.getElementById("boxLeitorBarras");
+  if (box) {
+    box.hidden = true;
+  }
+}
+
 function somarDiasValidade(dias) {
-  const dt = new Date();
-  dt.setDate(dt.getDate() + dias);
-  const iso = dt.toISOString().slice(0, 10);
-  document.getElementById("valData").value = iso;
+  document.getElementById("valData").value = dataLocalIso(dias);
+}
+
+function limparFormularioValidade() {
+  idValidadeEmEdicao = null;
+  aguardandoCadastroBipe = false;
+  document.getElementById("valCodigo").value = "";
+  document.getElementById("valDescricao").value = "";
+  document.getElementById("valData").value = "";
+  document.getElementById("valCamposExtras").hidden = true;
+  document.getElementById("btnValContinuar").textContent = "Continuar";
+  document.getElementById("btnValExcluir").hidden = true;
 }
 
 function continuarValidade() {
@@ -177,27 +412,91 @@ function continuarValidade() {
   }
   const extras = document.getElementById("valCamposExtras");
   const btn = document.getElementById("btnValContinuar");
+
   if (extras.hidden) {
+    const cadastrado = lerCatalogo()[codigo];
+    if (cadastrado) {
+      document.getElementById("valDescricao").value = cadastrado.descricao;
+      document.getElementById("valSetor").value = cadastrado.setor;
+    }
+    if (!document.getElementById("valData").value) {
+      document.getElementById("valData").value = dataLocalIso(0);
+    }
     extras.hidden = false;
     btn.textContent = "Salvar Validade";
     return;
   }
+
   const descricao = document.getElementById("valDescricao").value.trim();
-  const setor = document.getElementById("valSetor").value;
+  const departamento = document.getElementById("valSetor").value;
   const data = document.getElementById("valData").value;
-  if (!descricao || !data) {
-    alert("Preencha a descrição e a data de validade.");
+  if (!descricao || !departamento || !data) {
+    alert("Preencha a descrição do produto, o departamento e a data de validade.");
     return;
   }
+
+  salvarNoCatalogo(codigo, descricao, departamento);
+
   const lista = lerLista(CHAVES.validades);
-  lista.unshift({ codigo: codigo, descricao: descricao, setor: setor, data: data });
+  if (idValidadeEmEdicao !== null) {
+    const indice = lista.findIndex(function (item, i) {
+      return (item.id || String(i)) === idValidadeEmEdicao;
+    });
+    if (indice !== -1) {
+      lista[indice].codigo = codigo;
+      lista[indice].descricao = descricao;
+      lista[indice].setor = departamento;
+      lista[indice].data = data;
+    }
+  } else {
+    lista.unshift({
+      id: "VAL-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+      codigo: codigo,
+      descricao: descricao,
+      setor: departamento,
+      data: data
+    });
+  }
   salvarLista(CHAVES.validades, lista);
 
-  document.getElementById("valCodigo").value = "";
-  document.getElementById("valDescricao").value = "";
-  document.getElementById("valData").value = "";
-  extras.hidden = true;
-  btn.textContent = "Continuar";
+  const veioDoBipe = aguardandoCadastroBipe;
+  limparFormularioValidade();
+
+  if (veioDoBipe && streamLeitorBarras) {
+    const status = document.getElementById("statusLeitorBarras");
+    if (status) {
+      status.textContent = "Cadastrado e salvo! Aponte para o próximo código.";
+    }
+  }
+  filtrarValidades();
+}
+
+function editarValidade(chaveItem) {
+  const lista = lerLista(CHAVES.validades);
+  const item = lista.find(function (it, i) {
+    return (it.id || String(i)) === chaveItem;
+  });
+  if (!item) return;
+
+  idValidadeEmEdicao = chaveItem;
+  aguardandoCadastroBipe = false;
+  document.getElementById("valCodigo").value = item.codigo;
+  document.getElementById("valDescricao").value = item.descricao;
+  document.getElementById("valSetor").value = item.setor;
+  document.getElementById("valData").value = item.data;
+  document.getElementById("valCamposExtras").hidden = false;
+  document.getElementById("btnValContinuar").textContent = "Salvar Alterações";
+  document.getElementById("btnValExcluir").hidden = false;
+  document.getElementById("valDescricao").focus();
+}
+
+function excluirValidadeEmEdicao() {
+  if (idValidadeEmEdicao === null) return;
+  const lista = lerLista(CHAVES.validades).filter(function (it, i) {
+    return (it.id || String(i)) !== idValidadeEmEdicao;
+  });
+  salvarLista(CHAVES.validades, lista);
+  limparFormularioValidade();
   filtrarValidades();
 }
 
@@ -213,75 +512,197 @@ function formatarDataBr(iso) {
   return iso.split("-").reverse().join("/");
 }
 
-function filtrarValidades() {
-  const inicio = document.getElementById("valDataInicio").value;
-  const fim = document.getElementById("valDataFim").value;
-  const setorFiltro = document.getElementById("filtroSetorVal").value;
-  const corpo = document.getElementById("valTabelaCorpo");
+function obterValidadesFiltradas() {
+  const campoInicio = document.getElementById("valDataInicio");
+  const campoFim = document.getElementById("valDataFim");
+  if (!campoInicio.value || !campoFim.value) {
+    aplicarPeriodoPadraoValidade();
+  }
+  const inicio = campoInicio.value;
+  const fim = campoFim.value;
+  const setoresMarcados = obterSetoresMarcadosValidade();
 
-  const itens = lerLista(CHAVES.validades).filter(function (item) {
-    if (inicio && item.data < inicio) return false;
-    if (fim && item.data > fim) return false;
-    if (setorFiltro && item.setor !== setorFiltro) return false;
-    return true;
-  });
+  return lerLista(CHAVES.validades)
+    .map(function (item, idx) {
+      return { item: item, chave: item.id || String(idx) };
+    })
+    .filter(function (entry) {
+      const item = entry.item;
+      if (inicio && item.data < inicio) return false;
+      if (fim && item.data > fim) return false;
+      if (setoresMarcados.length && !setoresMarcados.includes(item.setor)) return false;
+      return true;
+    })
+    .sort(function (a, b) {
+      const setorA = a.item.setor || "Geral";
+      const setorB = b.item.setor || "Geral";
+      if (setorA !== setorB) {
+        return setorA.localeCompare(setorB, "pt-BR");
+      }
+      return (a.item.data || "").localeCompare(b.item.data || "");
+    });
+}
+
+function filtrarValidades() {
+  const corpo = document.getElementById("valTabelaCorpo");
+  const itens = obterValidadesFiltradas();
 
   if (!itens.length) {
     corpo.innerHTML = '<tr><td colspan="3">Nenhum produto encontrado para este filtro.</td></tr>';
     return;
   }
 
-  corpo.innerHTML = itens.map(function (it) {
-    return (
+  const htmlLinhas = [];
+  let setorAtual = "";
+  itens.forEach(function (entry) {
+    const it = entry.item;
+    const nomeSetor = it.setor || "Geral";
+    if (nomeSetor !== setorAtual) {
+      setorAtual = nomeSetor;
+      htmlLinhas.push(
+        '<tr class="linha-grupo-setor"><td colspan="3">Setor: ' + nomeSetor + "</td></tr>"
+      );
+    }
+    htmlLinhas.push(
       "<tr>" +
-      "<td>" + formatarDataBr(it.data) + "</td>" +
-      "<td>" + it.descricao + "</td>" +
-      "<td>" + it.codigo + "</td>" +
+        "<td>" + formatarDataBr(it.data) + "</td>" +
+        '<td><button type="button" class="btn-editar-item" title="Editar ou excluir" onclick="editarValidade(\'' + entry.chave + '\')">✏️</button>' + it.descricao + "</td>" +
+        "<td>" + it.codigo + "</td>" +
       "</tr>"
     );
-  }).join("");
+  });
+
+  corpo.innerHTML = htmlLinhas.join("");
 }
 
 function limparFiltroValidades() {
-  document.getElementById("valDataInicio").value = "";
-  document.getElementById("valDataFim").value = "";
-  document.getElementById("filtroSetorVal").value = "";
-  document.getElementById("valTabelaCorpo").innerHTML =
-    '<tr><td colspan="3">Selecione as datas e clique em Filtrar.</td></tr>';
+  aplicarPeriodoPadraoValidade();
+  document.querySelectorAll(".chk-filtro-setor-val").forEach(function (el) {
+    el.checked = false;
+  });
+  filtrarValidades();
+}
+
+function montarTextoRelatorioValidade(entries) {
+  const inicio = formatarDataBr(document.getElementById("valDataInicio").value);
+  const fim = formatarDataBr(document.getElementById("valDataFim").value);
+  const linhas = ["Relatório de Validades (" + inicio + " a " + fim + ")"];
+  let setorAnterior = "";
+
+  entries.forEach(function (entry) {
+    const it = entry.item;
+    const nomeSetor = it.setor || "Geral";
+    if (nomeSetor !== setorAnterior) {
+      linhas.push("\nSetor: " + nomeSetor);
+      setorAnterior = nomeSetor;
+    }
+    linhas.push("• " + formatarDataBr(it.data) + " | " + it.descricao + " (" + it.codigo + ")");
+  });
+
+  return linhas.join("\n");
+}
+
+function abrirVisualizacaoImpressaoValidade() {
+  const entries = obterValidadesFiltradas();
+  const inicio = formatarDataBr(document.getElementById("valDataInicio").value);
+  const fim = formatarDataBr(document.getElementById("valDataFim").value);
+  const setores = obterSetoresMarcadosValidade();
+
+  document.getElementById("resumoPeriodoImpressaoVal").textContent =
+    "Período: " + inicio + " a " + fim +
+    (setores.length ? " • Setores: " + setores.join(", ") : " • Todos os setores");
+
+  const corpo = document.getElementById("tabelaImpressaoValCorpo");
+  if (!entries.length) {
+    corpo.innerHTML = '<tr><td colspan="3">Nenhum produto encontrado para este filtro.</td></tr>';
+  } else {
+    const htmlLinhas = [];
+    let setorAtual = "";
+    entries.forEach(function (entry) {
+      const it = entry.item;
+      const nomeSetor = it.setor || "Geral";
+      if (nomeSetor !== setorAtual) {
+        setorAtual = nomeSetor;
+        htmlLinhas.push(
+          '<tr class="linha-grupo-setor"><td colspan="3">Setor: ' + nomeSetor + "</td></tr>"
+        );
+      }
+      htmlLinhas.push(
+        "<tr>" +
+          "<td>" + formatarDataBr(it.data) + "</td>" +
+          "<td>" + it.descricao + "</td>" +
+          "<td>" + it.codigo + "</td>" +
+        "</tr>"
+      );
+    });
+    corpo.innerHTML = htmlLinhas.join("");
+  }
+
+  irParaTela("val-impressao");
+}
+
+function imprimirRelatorioValidade() {
+  abrirVisualizacaoImpressaoValidade();
+  setTimeout(function () {
+    window.print();
+  }, 120);
+}
+
+function salvarPdfRelatorioValidade() {
+  abrirVisualizacaoImpressaoValidade();
+  setTimeout(function () {
+    window.print();
+  }, 120);
 }
 
 function exportarValidadeCsv() {
-  const itens = lerLista(CHAVES.validades);
-  if (!itens.length) {
-    alert("Nenhum registro de validade salvo ainda.");
+  const entries = obterValidadesFiltradas();
+  if (!entries.length) {
+    alert("Nenhum produto encontrado para exportar.");
     return;
   }
-  const linhas = ["Validade;Produto;Codigo;Setor"].concat(
-    itens.map(function (i) {
-      return [formatarDataBr(i.data), i.descricao, i.codigo, i.setor].join(";");
+  const linhas = ["Setor;Validade;Produto;Codigo"].concat(
+    entries.map(function (entry) {
+      const i = entry.item;
+      return [i.setor || "Geral", formatarDataBr(i.data), i.descricao, i.codigo].join(";");
     })
   );
-  const blob = new Blob(["\uFEFF" + linhas.join("\(\r\\)n")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "validades.csv";
+  a.download = "relatorio_validades.csv";
   a.click();
 }
 
 function compartilharValidades() {
-  const itens = lerLista(CHAVES.validades);
-  if (!itens.length) {
-    alert("Nenhum registro de validade salvo ainda.");
+  const entries = obterValidadesFiltradas();
+  if (!entries.length) {
+    alert("Nenhum produto encontrado para compartilhar.");
     return;
   }
-  const texto = itens.map(function (i) {
-    return "• " + formatarDataBr(i.data) + " | " + i.descricao + " (" + i.codigo + ")";
-  }).join("\n");
+  const texto = montarTextoRelatorioValidade(entries);
   if (navigator.share) {
     navigator.share({ title: "Relatório de Validades", text: texto }).catch(function () {});
   } else {
     alert(texto);
   }
+}
+
+function enviarNotificacaoCelularValidade() {
+  const entries = obterValidadesFiltradas();
+  if (!entries.length) {
+    alert("Nenhum produto encontrado para enviar.");
+    return;
+  }
+  const bruto = document.getElementById("valTelefoneNotif").value.replace(/\D/g, "");
+  if (bruto.length < 10) {
+    alert("Digite um número de celular válido com DDD.");
+    return;
+  }
+  const numero = bruto.startsWith("55") ? bruto : "55" + bruto;
+  const texto = montarTextoRelatorioValidade(entries);
+  const url = "https://wa.me" + numero + "?text=" + encodeURIComponent(texto);
+  window.open(url, "_blank");
 }
 
 /* Checklist: subtelas de entrada */
