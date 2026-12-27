@@ -125,10 +125,12 @@
 
         <button type="button" id="btnValContinuar" class="btn-verde" onclick="continuarValidade()">Continuar</button>
         <button type="button" id="btnValExcluir" class="btn-excluir" hidden onclick="excluirValidadeEmEdicao()">Excluir produto</button>
-        <button type="button" class="btn-claro espaco-topo-pequeno sem-margem" onclick="document.getElementById('inputImportarCatalogo').click()">
-          Importar Catálogo (CSV / TXT)
-        </button>
-        <input type="file" id="inputImportarCatalogo" accept=".csv,.txt" hidden onchange="importarCatalogoArquivo(event)">
+        <label id="zonaSoltarCatalogo" for="inputImportarCatalogo" class="zona-soltar-catalogo espaco-topo-pequeno">
+          Arraste o arquivo do catálogo (.CSV ou .TXT) aqui<br>
+          <small>ou clique para selecionar</small>
+        </label>
+        <input type="file" id="inputImportarCatalogo" accept=".csv,.txt,text/csv,text/plain" class="input-arquivo-oculto" onchange="importarCatalogoArquivo(event)">
+
 
       </div>
 

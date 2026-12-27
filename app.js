@@ -201,7 +201,45 @@ function importarCatalogoArquivo(event) {
   leitor.readAsText(arquivo, "UTF-8");
   event.target.value = "";
 }
+function processarArquivoCatalogo(arquivo) {
+  if (!arquivo) return;
+  importarCatalogoArquivo({ target: { files: [arquivo], value: "" } });
+}
 
+function ativarArrastarCatalogo() {
+  const zona = document.getElementById("zonaSoltarCatalogo");
+  if (!zona) return;
+
+  ["dragenter", "dragover"].forEach(function (evento) {
+    window.addEventListener(evento, function (e) {
+      e.preventDefault();
+    });
+    zona.addEventListener(evento, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      zona.classList.add("arrastando");
+    });
+  });
+
+  ["dragleave", "drop"].forEach(function (evento) {
+    zona.addEventListener(evento, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      zona.classList.remove("arrastando");
+    });
+  });
+
+  zona.addEventListener("drop", function (e) {
+    const arquivo = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    processarArquivoCatalogo(arquivo);
+  });
+
+  window.addEventListener("drop", function (e) {
+    e.preventDefault();
+  });
+}
+
+ativarArrastarCatalogo();
 
 function dataLocalIso(diasSomados) {
   const dt = new Date();

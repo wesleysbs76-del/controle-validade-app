@@ -904,3 +904,21 @@ body {
   opacity: 0;
   pointer-events: none;
 }
+.zona-soltar-catalogo {
+  display: block;
+  width: 100%;
+  padding: 16px 12px;
+  border: 2px dashed #1d5fd6;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #0f2942;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.zona-soltar-catalogo.arrastando {
+  background: #dbeafe;
+  border-color: #16a34a;
+}
