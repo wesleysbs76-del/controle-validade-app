@@ -79,6 +79,21 @@
 
       <h1 class="titulo-app">Controle de Validade</h1>
       <button type="button" class="btn-voltar" onclick="irParaTela('menu')">← Voltar ao Menu SuperControl</button>
+      <div id="boxEscolhaCatalogo" class="bloco-branco">
+        <strong class="label-bloco">Como deseja começar o catálogo de produtos?</strong>
+        <div class="grid-2">
+          <button type="button" class="btn-azul sem-margem" onclick="escolherModoCatalogo('importar')">
+            Importar cadastro
+          </button>
+          <button type="button" class="btn-verde sem-margem" onclick="escolherModoCatalogo('zero')">
+            Cadastrar do zero
+          </button>
+        </div>
+      </div>
+
+      <button type="button" id="btnTrocarModoCatalogo" class="btn-claro" hidden onclick="reabrirEscolhaModoCatalogo()">
+        Trocar opção do catálogo (Importar / Do zero)
+      </button>
 
       <div class="bloco-branco">
         <label for="valCodigo" class="label-bloco">1. Código de Barras ou Código Interno</label>
@@ -130,7 +145,6 @@
           <small>ou clique para selecionar</small>
         </label>
         <input type="file" id="inputImportarCatalogo" accept=".csv,.txt,text/csv,text/plain" class="input-arquivo-oculto" onchange="importarCatalogoArquivo(event)">
-
 
       </div>
 
