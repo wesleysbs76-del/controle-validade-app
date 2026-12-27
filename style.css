@@ -892,3 +892,15 @@ body {
     margin: 0;
   }
 }
+.btn-label-arquivo {
+  display: block;
+  text-align: center;
+}
+
+.input-arquivo-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
