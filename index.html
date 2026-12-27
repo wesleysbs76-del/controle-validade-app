@@ -4973,7 +4973,8 @@ window.compartilharValidadeWhatsApp = async function () {
     };
 
     const MODULOS_SC = [
-        { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+  { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+  { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
 ];
 
 const CK_ATALHOS = [
@@ -4986,8 +4987,8 @@ const CK_ATALHOS = [
     "Teto", "EPI", "Vencido ou mofado","Outros",
 ];
 
-const CHAVE_VISTORIA_ABERTA = "supercontrol_vistoria_pausada";
-const CHAVE_HISTORICO_VISTORIAS = "supercontrol_vistorias_concluidas";
+const CHAVE_VISTORIA_ABERTA = "supercontrol_vistoria_pausada_play";
+const CHAVE_HISTORICO_VISTORIAS = "supercontrol_vistorias_concluidas_play";
 
 let vistoriaAtual = null;
 let atalhosSelecionados = [];
@@ -6310,26 +6311,40 @@ function conectarEscutaVistorias() {
         const grid = document.getElementById("gridModulosSuperControl");
         grid.innerHTML = "";
 window.abrirModuloSC = function (modId) {
-  if (modId !== "validade") return;
-  const app = document.getElementById("appConteudo");
-  if (app) {
-    app.classList.remove("hidden");
-    app.style.display = "block";
-  }
   const menu = document.getElementById("telaMenuPrincipal");
-  if (menu && menu !== app && !menu.contains(app)) {
+  if (menu) {
     menu.classList.add("hidden");
     menu.style.display = "none";
   }
-  if (typeof renderizarRelatorio === "function") renderizarRelatorio();
+
+  if (modId === "validade") {
+    const app = document.getElementById("appConteudo");
+    if (app) {
+      app.classList.remove("hidden");
+      app.style.display = "block";
+    }
+    if (typeof renderizarRelatorio === "function") renderizarRelatorio();
+  } else if (modId === "checklist") {
+    const extra = document.getElementById("telaModuloExtra");
+    if (extra) {
+      extra.classList.remove("hidden");
+      extra.style.display = "block";
+    }
+    if (typeof window.abrirOpcoesVistoria === "function") {
+      window.abrirOpcoesVistoria();
+    }
+  }
+
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 window.voltarMenuPrincipal = function () {
-  const app = document.getElementById("appConteudo");
-  if (app) {
-    app.classList.add("hidden");
-    app.style.display = "none";
-  }
+  ["appConteudo", "telaModuloExtra"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add("hidden");
+      el.style.display = "none";
+    }
+  });
   const menu = document.getElementById("telaMenuPrincipal");
   if (menu) {
     menu.classList.remove("hidden");
