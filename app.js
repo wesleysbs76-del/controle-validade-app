@@ -150,6 +150,58 @@ function salvarNoCatalogo(codigo, descricao, departamento) {
   catalogo[codigo] = { descricao: descricao, setor: departamento };
   localStorage.setItem(CHAVES.catalogo, JSON.stringify(catalogo));
 }
+function importarCatalogoArquivo(event) {
+  const arquivo = event.target.files && event.target.files[0];
+  if (!arquivo) return;
+
+  const leitor = new FileReader();
+  leitor.onload = function (e) {
+    const texto = String(e.target.result || "").replace(/^\uFEFF/, "");
+    const linhas = texto.split(/\r?\n/).filter(function (l) {
+      return l.trim() !== "";
+    });
+    if (!linhas.length) {
+      alert("O arquivo está vazio.");
+      return;
+    }
+
+    let salvo = {};
+    try {
+      salvo = JSON.parse(localStorage.getItem(CHAVES.catalogo) || "{}");
+    } catch (_) {
+      salvo = {};
+    }
+
+    let importados = 0;
+    linhas.forEach(function (linha, idx) {
+      let sep = ",";
+      if (linha.includes("|")) sep = "|";
+      else if (linha.includes(";")) sep = ";";
+      else if (linha.includes("\t")) sep = "\t";
+
+      const partes = linha.split(sep).map(function (p) {
+        return p.trim().replace(/^"|"$/g, "");
+      });
+
+      const codigo = partes[0];
+      const descricao = partes[1];
+      const setor = partes[2] || "Hortifruti";
+
+      if (!codigo || !descricao) return;
+      if (idx === 0 && /^(c[oó]digo|cod|ean|barras)/i.test(codigo)) return;
+
+      salvo[codigo] = { descricao: descricao, setor: setor };
+      importados++;
+    });
+
+    localStorage.setItem(CHAVES.catalogo, JSON.stringify(salvo));
+    alert(importados + " produto(s) importado(s) para o catálogo.");
+  };
+
+  leitor.readAsText(arquivo, "UTF-8");
+  event.target.value = "";
+}
+
 
 function dataLocalIso(diasSomados) {
   const dt = new Date();

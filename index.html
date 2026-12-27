@@ -124,6 +124,12 @@
         </div>
 
         <button type="button" id="btnValContinuar" class="btn-verde" onclick="continuarValidade()">Continuar</button>
+        <button type="button" id="btnValExcluir" class="btn-excluir" hidden onclick="excluirValidadeEmEdicao()">Excluir produto</button>
+        <button type="button" class="btn-claro espaco-topo-pequeno sem-margem" onclick="document.getElementById('inputImportarCatalogo').click()">
+          Importar Catálogo (CSV / TXT)
+        </button>
+        <input type="file" id="inputImportarCatalogo" accept=".csv,.txt" hidden onchange="importarCatalogoArquivo(event)">
+
       </div>
 
       <div class="bloco-branco">
