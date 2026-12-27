@@ -1,707 +1,436 @@
-const CHAVES = {
-  intro: "controle_intro_vista_v1",
-  validades: "controle_validades_v1",
-  tarefas: "controle_tarefas_ck_v1",
-  anotacoes: "controle_anotacoes_v1"
-};
-
-const SETORES = [
-  "Açougue",
-  "Frios",
-  "Padaria",
-  "Hortifruti",
-  "Cozinha",
-  "Depósito",
-  "Estacionamento",
-  "Refeitório",
-  "Frente de Caixa",
-  "Salão de Vendas",
-  "Almoxarifado",
-  "Sobreloja",
-  "Casa de Maquinas",
-  "Trocas",
-  "Câmara e Contêiner",
-  "Elevadores"
-];
-
-const FUNCOES = [
-  "Colaborador",
-  "Encarregado",
-  "Gerente",
-  "Gestor",
-  "Nutricionista",
-  "Subencarregado"
-];
-
-const ATALHOS = [
-  "Armário", "Atendimento", "Balança",
-  "Balcão", "Bebedouro", "Caixa plástica",
-  "Câmara fria", "Depósito de matéria-prima", "Equipamento",
-  "Freezer", "Geladeira", "Lixeira",
-  "Mesa", "Organização", "Parede",
-  "Pia", "Porta", "Sala de produção",
-  "Teto", "EPI", "Vencido ou mofado",
-  "Outros"
-];
-
-const estado = {
-  areaAtual: "VISTORIA",
-  funcaoAtual: "Gerente",
-  notifAtiva: true,
-  notifHorario: "Imediato (assim que resolver)",
-  notifTelefone: "",
-  setorAtual: "",
-  atalhosMarcados: [],
-  fotoTarefa: "",
-  abaRetorno: "pendente",
-  retornoOrigem: "VISTORIA",
-  alvoRetorno: null,
-  fotoAnotacao: "",
-  rascunhoAnotacoes: []
-};
-
-function lerLista(chave) {
-  try {
-    return JSON.parse(localStorage.getItem(chave) || "[]");
-  } catch (_) {
-    return [];
-  }
-}
-
-function salvarLista(chave, lista) {
-  localStorage.setItem(chave, JSON.stringify(lista));
-}
-
-function irParaTela(nomeTela) {
-  document.querySelectorAll("[data-tela]").forEach(function (sec) {
-    sec.classList.toggle("ativa", sec.getAttribute("data-tela") === nomeTela);
-  });
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function lerArquivoBase64(event, callback) {
-  const arquivo = event.target.files && event.target.files[0];
-  if (!arquivo) return;
-  const leitor = new FileReader();
-  leitor.onload = function (e) {
-    const img = new Image();
-    img.onload = function () {
-      const canvas = document.createElement("canvas");
-      const maxLargura = 720;
-      const escala = img.width > maxLargura ? maxLargura / img.width : 1;
-      canvas.width = Math.round(img.width * escala);
-      canvas.height = Math.round(img.height * escala);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL("image/jpeg", 0.72));
-    };
-    img.src = e.target.result;
-  };
-  leitor.readAsDataURL(arquivo);
-  event.target.value = "";
-}
-
-/* Introdução (3 telas) */
-const carrossel = document.getElementById("carrosselIntro");
-const pontos = document.querySelectorAll("#indicadoresIntro .ponto");
-const btnAvancarIntro = document.getElementById("btnAvancarIntro");
-let slideAtual = 0;
-
-if (carrossel) {
-  carrossel.addEventListener("scroll", function () {
-    const largura = carrossel.clientWidth || 1;
-    slideAtual = Math.min(2, Math.max(0, Math.round(carrossel.scrollLeft / largura)));
-    pontos.forEach(function (p, i) {
-      p.classList.toggle("ativo", i === slideAtual);
-    });
-    if (btnAvancarIntro) {
-      btnAvancarIntro.textContent = slideAtual === 2 ? "Começar" : "Próximo";
-    }
-  });
-}
-
-function avancarIntro() {
-  if (slideAtual < 2 && carrossel) {
-    carrossel.scrollTo({ left: (slideAtual + 1) * carrossel.clientWidth, behavior: "smooth" });
-    return;
-  }
-  localStorage.setItem(CHAVES.intro, "sim");
-  irParaTela("menu");
-}
-
-/* Controle de Validade */
-function preencherSelectsSetores() {
-  const valSetor = document.getElementById("valSetor");
-  const filtroSetor = document.getElementById("filtroSetorVal");
-  if (valSetor) {
-    valSetor.innerHTML = SETORES.map(function (s) {
-      return '<option value="' + s + '">' + s + "</option>";
-    }).join("");
-  }
-  if (filtroSetor) {
-    filtroSetor.innerHTML =
-      '<option value="">Todos os setores</option>' +
-      SETORES.map(function (s) {
-        return '<option value="' + s + '">' + s + "</option>";
-      }).join("");
-  }
-}
-
-function avisoFotoCodigo(event) {
-  const arquivo = event.target.files && event.target.files[0];
-  if (arquivo) {
-    alert("Foto selecionada. Digite ou confirme o código no campo abaixo.");
-  }
-  event.target.value = "";
-}
-
-function limparCampoCodigo() {
-  const campo = document.getElementById("valCodigo");
-  if (campo) {
-    campo.value = "";
-    campo.focus();
-  }
-}
-
-function somarDiasValidade(dias) {
-  const dt = new Date();
-  dt.setDate(dt.getDate() + dias);
-  const iso = dt.toISOString().slice(0, 10);
-  document.getElementById("valData").value = iso;
-}
-
-function continuarValidade() {
-  const codigo = document.getElementById("valCodigo").value.trim();
-  if (!codigo) {
-    alert("Bipe ou digite o código primeiro.");
-    return;
-  }
-  const extras = document.getElementById("valCamposExtras");
-  const btn = document.getElementById("btnValContinuar");
-  if (extras.hidden) {
-    extras.hidden = false;
-    btn.textContent = "Salvar Validade";
-    return;
-  }
-  const descricao = document.getElementById("valDescricao").value.trim();
-  const setor = document.getElementById("valSetor").value;
-  const data = document.getElementById("valData").value;
-  if (!descricao || !data) {
-    alert("Preencha a descrição e a data de validade.");
-    return;
-  }
-  const lista = lerLista(CHAVES.validades);
-  lista.unshift({ codigo: codigo, descricao: descricao, setor: setor, data: data });
-  salvarLista(CHAVES.validades, lista);
-
-  document.getElementById("valCodigo").value = "";
-  document.getElementById("valDescricao").value = "";
-  document.getElementById("valData").value = "";
-  extras.hidden = true;
-  btn.textContent = "Continuar";
-  filtrarValidades();
-}
-
-function alternarFiltroSetorValidade() {
-  const box = document.getElementById("boxFiltroSetorVal");
-  const btn = document.getElementById("btnToggleFiltroSetorVal");
-  box.hidden = !box.hidden;
-  btn.textContent = box.hidden ? "▢" : "▣";
-}
-
-function formatarDataBr(iso) {
-  if (!iso) return "";
-  return iso.split("-").reverse().join("/");
-}
-
-function filtrarValidades() {
-  const inicio = document.getElementById("valDataInicio").value;
-  const fim = document.getElementById("valDataFim").value;
-  const setorFiltro = document.getElementById("filtroSetorVal").value;
-  const corpo = document.getElementById("valTabelaCorpo");
-
-  const itens = lerLista(CHAVES.validades).filter(function (item) {
-    if (inicio && item.data < inicio) return false;
-    if (fim && item.data > fim) return false;
-    if (setorFiltro && item.setor !== setorFiltro) return false;
-    return true;
-  });
-
-  if (!itens.length) {
-    corpo.innerHTML = '<tr><td colspan="3">Nenhum produto encontrado para este filtro.</td></tr>';
-    return;
-  }
-
-  corpo.innerHTML = itens.map(function (it) {
-    return (
-      "<tr>" +
-      "<td>" + formatarDataBr(it.data) + "</td>" +
-      "<td>" + it.descricao + "</td>" +
-      "<td>" + it.codigo + "</td>" +
-      "</tr>"
-    );
-  }).join("");
-}
-
-function limparFiltroValidades() {
-  document.getElementById("valDataInicio").value = "";
-  document.getElementById("valDataFim").value = "";
-  document.getElementById("filtroSetorVal").value = "";
-  document.getElementById("valTabelaCorpo").innerHTML =
-    '<tr><td colspan="3">Selecione as datas e clique em Filtrar.</td></tr>';
-}
-
-function exportarValidadeCsv() {
-  const itens = lerLista(CHAVES.validades);
-  if (!itens.length) {
-    alert("Nenhum registro de validade salvo ainda.");
-    return;
-  }
-  const linhas = ["Validade;Produto;Codigo;Setor"].concat(
-    itens.map(function (i) {
-      return [formatarDataBr(i.data), i.descricao, i.codigo, i.setor].join(";");
-    })
-  );
-  const blob = new Blob(["\uFEFF" + linhas.join("\(\r\\)n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "validades.csv";
-  a.click();
-}
-
-function compartilharValidades() {
-  const itens = lerLista(CHAVES.validades);
-  if (!itens.length) {
-    alert("Nenhum registro de validade salvo ainda.");
-    return;
-  }
-  const texto = itens.map(function (i) {
-    return "• " + formatarDataBr(i.data) + " | " + i.descricao + " (" + i.codigo + ")";
-  }).join("\n");
-  if (navigator.share) {
-    navigator.share({ title: "Relatório de Validades", text: texto }).catch(function () {});
-  } else {
-    alert(texto);
-  }
-}
-
-/* Checklist: subtelas de entrada */
-function abrirOpcoesArea(area) {
-  estado.areaAtual = area;
-  const mapa = {
-    VISTORIA: { dir: "Vistoria", botao: "+ Fazer Vistoria" },
-    INSPECAO: { dir: "Inspeção Loja", botao: "+ Fazer Inspeção" },
-    ANOTACOES: { dir: "Anotações", botao: "+ Fazer Anotação" }
-  };
-  const info = mapa[area] || mapa.VISTORIA;
-  document.getElementById("ckOpcoesTituloDir").textContent = info.dir;
-  document.getElementById("btnCkAcaoPrincipal").textContent = info.botao;
-  irParaTela("ck-opcoes");
-}
-
-function avancarDeOpcoes() {
-  if (estado.areaAtual === "ANOTACOES") {
-    estado.rascunhoAnotacoes = [];
-    removerFotoAnotacao();
-    renderizarGradeSetoresAnotacao();
-    irParaTela("anot-setor");
-    return;
-  }
-  const rotulo = estado.areaAtual === "INSPECAO" ? "Inspeção Loja" : "Vistoria";
-  document.getElementById("ckFuncaoTituloDir").textContent = rotulo;
-  renderizarGradeFuncoes();
-  irParaTela("ck-funcao");
-}
-
-function alternarCamposNotif() {
-  const ativo = document.getElementById("ckNotifAtiva").checked;
-  document.getElementById("ckNotifCampos").hidden = !ativo;
-}
-
-function renderizarGradeFuncoes() {
-  const grid = document.getElementById("gridFuncoes");
-  grid.innerHTML = FUNCOES.map(function (f) {
-    return (
-      '<button type="button" class="btn-grade" onclick="selecionarFuncao(\'' + f + '\')">' +
-      "👤 " + f +
-      "</button>"
-    );
-  }).join("");
-}
-
-function selecionarFuncao(funcao) {
-  estado.funcaoAtual = funcao;
-  estado.notifAtiva = document.getElementById("ckNotifAtiva").checked;
-  estado.notifHorario = document.getElementById("ckNotifHorario").value;
-  estado.notifTelefone = document.getElementById("ckNotifTelefone").value.trim();
-
-  const titulo = estado.areaAtual === "INSPECAO" ? "Inspeção Loja" : "Vistoria";
-  document.getElementById("ckSetoresTituloEsq").textContent = titulo;
-  document.getElementById("ckSetoresFuncaoDir").textContent = "👤 " + funcao;
-  renderizarGradeSetoresVistoria();
-  irParaTela("ck-setores");
-}
-
-function renderizarGradeSetoresVistoria() {
-  const grid = document.getElementById("gridSetoresVistoria");
-  grid.innerHTML = SETORES.map(function (setor) {
-    return (
-      '<button type="button" class="btn-grade" onclick="abrirSetorTarefa(\'' + setor + '\')">' +
-      setor +
-      "</button>"
-    );
-  }).join("");
-}
-
-function abrirSetorTarefa(setor) {
-  estado.setorAtual = setor;
-  estado.atalhosMarcados = [];
-  limparFotoTarefa();
-  document.getElementById("ckTarefaTexto").value = "";
-  document.getElementById("ckTarefaSetorNome").textContent = setor;
-  document.getElementById("ckTarefaTituloEsq").textContent =
-    estado.areaAtual === "INSPECAO" ? "Inspeção do Setor" : "Vistoria do Setor";
-  renderizarAtalhosRapidos();
-  atualizarListaTarefasSetor();
-  irParaTela("ck-tarefa");
-}
-
-function renderizarAtalhosRapidos() {
-  const grid = document.getElementById("gridAtalhosRapidos");
-  grid.innerHTML = ATALHOS.map(function (atalho) {
-    const ativo = estado.atalhosMarcados.includes(atalho) ? " ativo" : "";
-    return (
-      '<button type="button" class="btn-atalho' + ativo + '" onclick="alternarAtalho(\'' + atalho + '\')">' +
-      atalho +
-      "</button>"
-    );
-  }).join("");
-}
-
-function alternarAtalho(atalho) {
-  if (estado.atalhosMarcados.includes(atalho)) {
-    estado.atalhosMarcados = estado.atalhosMarcados.filter(function (a) { return a !== atalho; });
-  } else {
-    estado.atalhosMarcados.push(atalho);
-  }
-  renderizarAtalhosRapidos();
-}
-
-function abrirSeletorFotoTarefa(usarCamera) {
-  document.getElementById("btnTarefaSemFoto").classList.remove("ativo-nao");
-  document.getElementById("btnTarefaCamera").classList.toggle("ativo", usarCamera);
-  document.getElementById("btnTarefaGaleria").classList.toggle("ativo", !usarCamera);
-  document.getElementById(usarCamera ? "inputTarefaCamera" : "inputTarefaGaleria").click();
-}
-
-function lerFotoTarefa(event) {
-  lerArquivoBase64(event, function (base64) {
-    estado.fotoTarefa = base64;
-    const img = document.getElementById("previewFotoTarefa");
-    img.src = base64;
-    img.hidden = false;
-  });
-}
-
-function limparFotoTarefa() {
-  estado.fotoTarefa = "";
-  const img = document.getElementById("previewFotoTarefa");
-  img.src = "";
-  img.hidden = true;
-  document.getElementById("btnTarefaCamera").classList.remove("ativo");
-  document.getElementById("btnTarefaGaleria").classList.remove("ativo");
-  document.getElementById("btnTarefaSemFoto").classList.add("ativo-nao");
-}
-
-function adicionarTarefaSetor() {
-  const texto = document.getElementById("ckTarefaTexto").value.trim();
-  if (!estado.atalhosMarcados.length && !texto && !estado.fotoTarefa) {
-    alert("Marque um atalho, digite o que precisa arrumar ou adicione uma foto.");
-    return;
-  }
-
-  const tarefas = lerLista(CHAVES.tarefas);
-  tarefas.unshift({
-    id: "TAR-" + Date.now(),
-    origem: estado.areaAtual,
-    setor: estado.setorAtual,
-    solicitante: estado.funcaoAtual,
-    dataHora: new Date().toLocaleString("pt-BR"),
-    atalhos: estado.atalhosMarcados.slice(),
-    descricao: texto,
-    fotoAntes: estado.fotoTarefa,
-    fotoDepois: "",
-    obsRetorno: "",
-    status: "pendente",
-    telefone: estado.notifAtiva ? estado.notifTelefone : ""
-  });
-  salvarLista(CHAVES.tarefas, tarefas);
-
-  estado.atalhosMarcados = [];
-  document.getElementById("ckTarefaTexto").value = "";
-  limparFotoTarefa();
-  renderizarAtalhosRapidos();
-  atualizarListaTarefasSetor();
-}
-
-function atualizarListaTarefasSetor() {
-  const tarefas = lerLista(CHAVES.tarefas).filter(function (t) {
-    return t.origem === estado.areaAtual && t.setor === estado.setorAtual && t.status === "pendente";
-  });
-  document.getElementById("ckTarefaContador").textContent = tarefas.length + " item(ns)";
-  const container = document.getElementById("listaTarefasLancadasSetor");
-  container.innerHTML = tarefas.map(function (t, i) {
-    const tags = t.atalhos.length ? "[" + t.atalhos.join(", ") + "] " : "";
-    return '<div class="card-retorno"><strong>' + (i + 1) + ". " + tags + "</strong>" + (t.descricao || "") + "</div>";
-  }).join("");
-}
-
-function concluirSetorAtual() {
-  const texto = document.getElementById("ckTarefaTexto").value.trim();
-  if (estado.atalhosMarcados.length || texto || estado.fotoTarefa) {
-    adicionarTarefaSetor();
-  }
-  irParaTela("ck-setores");
-}
-
-function terminarVistoriaDepois() {
-  irParaTela("checklist");
-}
-
-function finalizarVistoriaCompleta() {
-  abrirRetorno(estado.areaAtual);
-}
-
-/* Retorno Vistoria e Retorno Inspeção */
-function abrirRetorno(origem) {
-  estado.retornoOrigem = origem;
-  const titulo = origem === "INSPECAO" ? "Retorno Inspeção" : "Retorno Vistoria";
-  document.getElementById("ckRetornoTituloEsq").textContent = titulo;
-  document.getElementById("ckRetornoTituloDir").textContent = titulo;
-  document.getElementById("ckRetornoSetoresTxt").innerHTML =
-    "<strong>Setores liberados para você:</strong> " + SETORES.join(", ");
-  trocarAbaRetorno("pendente");
-  irParaTela("ck-retorno");
-}
-
-function trocarAbaRetorno(aba) {
-  estado.abaRetorno = aba;
-  document.getElementById("abaRetPendente").classList.toggle("ativa", aba === "pendente");
-  document.getElementById("abaRetResolvido").classList.toggle("ativa", aba === "resolvido");
-  renderizarCardsRetorno();
-}
-
-function renderizarCardsRetorno() {
-  const container = document.getElementById("listaCardsRetorno");
-  const itens = lerLista(CHAVES.tarefas).filter(function (t) {
-    return t.origem === estado.retornoOrigem && t.status === estado.abaRetorno;
-  });
-
-  if (!itens.length) {
-    container.innerHTML =
-      '<div class="box-tracejado">' +
-      (estado.abaRetorno === "pendente" ? "Nenhuma pendência em aberto." : "Nenhum item resolvido ainda.") +
-      "</div>";
-    return;
-  }
-
-  container.innerHTML = itens.map(function (it) {
-    const tags = it.atalhos.length ? "[" + it.atalhos.join(", ") + "] " : "";
-    const resolvido = it.status === "resolvido";
-    const imgAntes = it.fotoAntes
-           ? '<small class="label-micro">Antes:</small><img src="' + it.fotoAntes + '" class="preview-img espaco-baixo" alt="Antes">'
-      : "";
-
-    if (!resolvido) {
-      return (
-        '<div class="card-retorno">' +
-          '<div class="card-topo-selos">' +
-            "<strong>📍 " + it.setor + "</strong>" +
-            '<div><span class="selo pendente">Pendente</span> <span class="selo">Resolvido</span></div>' +
-          "</div>" +
-          '<small class="texto-setores-liberados">Solicitado por: ' + it.solicitante + " (" + it.dataHora + ")</small>" +
-          '<p class="label-menor">' + tags + (it.descricao || "Verificar item") + "</p>" +
-          imgAntes +
-          '<textarea id="obsRet_' + it.id + '" class="textarea-padrao" placeholder="Digite uma resposta ou observação do retorno (opcional)..."></textarea>' +
-          '<div class="box-opcoes-envio">' +
-            '<label><input type="checkbox" id="chkNotif_' + it.id + '"><span>Enviar apenas notificação rápida de que já foi resolvido</span></label>' +
-            '<label><input type="checkbox" id="chkComp_' + it.id + '"><span>Compartilhar foto e observação com quem solicitou</span></label>' +
-          "</div>" +
-          '<button type="button" class="btn-verde" onclick="iniciarConclusaoRetorno(\'' + it.id + '\', true)">📷 Tirar Foto e Finalizar Tarefa</button>' +
-          '<button type="button" class="btn-claro sem-margem" onclick="iniciarConclusaoRetorno(\'' + it.id + '\', false)">🖼️ Buscar Foto na Galeria</button>' +
-        "</div>"
-      );
-    }
-
-    const imgDepois = it.fotoDepois
-      ? '<small class="label-micro">Depois:</small><img src="' + it.fotoDepois + '" class="preview-img" alt="Depois">'
-      : "";
-
-    return (
-      '<div class="card-retorno resolvido">' +
-        '<div class="card-topo-selos">' +
-          "<strong>📍 " + it.setor + "</strong>" +
-          '<div><span class="selo">Pendente</span> <span class="selo resolvido">Resolvido</span></div>' +
-        "</div>" +
-        '<small class="texto-setores-liberados">Solicitado por: ' + it.solicitante + " (" + it.dataHora + ")</small>" +
-        '<p class="label-menor">' + tags + (it.descricao || "Verificar item") + "</p>" +
-        imgAntes +
-        imgDepois +
-        (it.obsRetorno ? '<p class="texto-apoio espaco-topo-pequeno"><strong>Obs:</strong> ' + it.obsRetorno + "</p>" : "") +
-      "</div>"
-    );
-  }).join("");
-}
-
-function iniciarConclusaoRetorno(idTarefa, usarCamera) {
-  const obsEl = document.getElementById("obsRet_" + idTarefa);
-  estado.alvoRetorno = {
-    id: idTarefa,
-    obs: obsEl ? obsEl.value.trim() : "",
-    notifRapida: Boolean(document.getElementById("chkNotif_" + idTarefa)?.checked),
-    compartilhar: Boolean(document.getElementById("chkComp_" + idTarefa)?.checked)
-  };
-  document.getElementById(usarCamera ? "inputRetornoCamera" : "inputRetornoGaleria").click();
-}
-
-function lerFotoRetorno(event) {
-  if (!estado.alvoRetorno) return;
-  const alvo = estado.alvoRetorno;
-  lerArquivoBase64(event, function (base64) {
-    const tarefas = lerLista(CHAVES.tarefas);
-    const item = tarefas.find(function (t) { return t.id === alvo.id; });
-    if (item) {
-      item.status = "resolvido";
-      item.fotoDepois = base64;
-      item.obsRetorno = alvo.obs;
-      salvarLista(CHAVES.tarefas, tarefas);
-    }
-    estado.alvoRetorno = null;
-    renderizarCardsRetorno();
-  });
-}
-
-/* Anotações (exclusiva de Fazer Anotação -> Relatório Anotações) */
-function renderizarGradeSetoresAnotacao() {
-  const grid = document.getElementById("gridSetoresAnotacao");
-  grid.innerHTML = SETORES.map(function (setor) {
-    return (
-      '<button type="button" class="btn-grade" onclick="abrirFormAnotacao(\'' + setor + '\')">' +
-      setor +
-      "</button>"
-    );
-  }).join("");
-}
-
-function abrirFormAnotacao(setor) {
-  estado.setorAtual = setor;
-  document.getElementById("anotSetorAtualNome").textContent = setor;
-  document.getElementById("anotTexto").value = "";
-  renderizarRascunhoAnotacoes();
-  irParaTela("anot-form");
-}
-
-function lerFotoAnotacao(event) {
-  lerArquivoBase64(event, function (base64) {
-    estado.fotoAnotacao = base64;
-    document.getElementById("anotPreviewImg").src = base64;
-    document.getElementById("anotPreviewBox").hidden = false;
-  });
-}
-
-function removerFotoAnotacao() {
-  estado.fotoAnotacao = "";
-  const img = document.getElementById("anotPreviewImg");
-  if (img) img.src = "";
-  const box = document.getElementById("anotPreviewBox");
-  if (box) box.hidden = true;
-}
-
-function acrescentarAnotacao() {
-  const campo = document.getElementById("anotTexto");
-  const texto = campo.value.trim();
-  if (!texto && !estado.fotoAnotacao) {
-    alert("Digite uma observação ou adicione uma foto.");
-    return;
-  }
-  estado.rascunhoAnotacoes.push({
-    setor: estado.setorAtual,
-    texto: texto,
-    foto: estado.fotoAnotacao,
-    hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-  });
-  campo.value = "";
-  removerFotoAnotacao();
-  renderizarRascunhoAnotacoes();
-}
-
-function renderizarRascunhoAnotacoes() {
-  document.getElementById("anotQtd").textContent = String(estado.rascunhoAnotacoes.length);
-  const box = document.getElementById("anotListaRascunho");
-  if (!estado.rascunhoAnotacoes.length) {
-    box.className = "box-tracejado";
-    box.textContent = "Nenhuma observação adicionada ainda. Digite acima e clique em + Acrescentar Anotação.";
-    return;
-  }
-  box.className = "lista-cards";
-  box.innerHTML = estado.rascunhoAnotacoes.map(function (it, i) {
-    return (
-      '<div class="bloco-branco sem-margem">' +
-        "<strong>" + (i + 1) + ". 📍 " + it.setor + " (" + it.hora + ")</strong>" +
-        (it.texto ? '<p class="texto-apoio espaco-topo-pequeno">' + it.texto + "</p>" : "") +
-        (it.foto ? '<img src="' + it.foto + '" class="preview-img" alt="Foto anotação">' : "") +
-      "</div>"
-    );
-  }).join("");
-}
-
-function finalizarRelatorioAnotacoes() {
-  const textoPendente = document.getElementById("anotTexto").value.trim();
-  if (textoPendente || estado.fotoAnotacao) {
-    acrescentarAnotacao();
-  }
-  if (!estado.rascunhoAnotacoes.length) {
-    alert("Adicione pelo menos uma observação antes de finalizar.");
-    return;
-  }
-  const relatorios = lerLista(CHAVES.anotacoes);
-  relatorios.unshift({
-    id: "REL-" + Date.now(),
-    dataHora: new Date().toLocaleString("pt-BR"),
-    itens: estado.rascunhoAnotacoes.slice()
-  });
-  salvarLista(CHAVES.anotacoes, relatorios);
-  estado.rascunhoAnotacoes = [];
-  abrirRelatorioAnotacoes();
-}
-
-function abrirRelatorioAnotacoes() {
-  const lista = lerLista(CHAVES.anotacoes);
-  const container = document.getElementById("listaRelatoriosAnotacoes");
-  if (!lista.length) {
-    container.innerHTML = '<div class="box-tracejado">Nenhum relatório de anotação salvo ainda.</div>';
-  } else {
-    container.innerHTML = lista.map(function (rel) {
-      const itensHtml = rel.itens.map(function (it, i) {
-        return (
-          '<div class="espaco-topo-pequeno">' +
-            "<strong>" + (i + 1) + ". 📍 " + it.setor + " (" + it.hora + ")</strong>" +
-            (it.texto ? '<p class="texto-apoio">' + it.texto + "</p>" : "") +
-            (it.foto ? '<img src="' + it.foto + '" class="preview-img" alt="Foto">' : "") +
-          "</div>"
-        );
-      }).join("");
-      return (
-        '<div class="bloco-branco sem-margem">' +
-          "<strong>Relatório • " + rel.dataHora + "</strong>" +
-          itensHtml +
-        "</div>"
-      );
-    }).join("");
-  }
-  irParaTela("anot-relatorio");
-}
-
-/* Inicialização */
-preencherSelectsSetores();
-const jaViuIntro = localStorage.getItem(CHAVES.intro) === "sim";
-irParaTela(jaViuIntro ? "menu" : "onboarding");
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. INTRODUÇÃO (3 SLIDES NO PRIMEIRO ACESSO) -->
+  <section data-tela="onboarding" class="tela">
+    <div id="carrosselIntro" class="carrossel">
+      <div class="slide">
+        <img src="tela1.png" alt="Data de validade" class="slide-img">
+        <h2>Data de validade</h2>
+        <p>Controle vencimentos e receba alertas antes do produto vencer.</p>
+      </div>
+
+      <div class="slide">
+        <img src="tela2.png" alt="Checklist" class="slide-img">
+        <h2>Checklist</h2>
+        <p>Faça vistorias, inspeções de loja e acompanhe pendências por setor.</p>
+      </div>
+
+      <div class="slide">
+        <img src="tela3.png" alt="Cartaz" class="slide-img">
+        <h2>Cartaz</h2>
+        <p>Crie cartazes de preço de forma prática e rápida.</p>
+      </div>
+    </div>
+
+    <div class="indicadores" id="indicadoresIntro">
+      <span class="ponto ativo"></span>
+      <span class="ponto"></span>
+      <span class="ponto"></span>
+    </div>
+
+    <button type="button" id="btnAvancarIntro" class="btn-navy" onclick="avancarIntro()">
+      Próximo
+    </button>
+  </section>
+
+  <!-- 2. MENU PRINCIPAL -->
+  <section data-tela="menu" class="tela">
+    <div class="app-container">
+      <h1 class="titulo-app">Controle</h1>
+
+      <div class="painel-menu">
+        <p class="pergunta-menu">O que você vai fazer agora?</p>
+
+        <button type="button" class="card-modulo card-validade" onclick="irParaTela('validade')">
+          <span class="card-icone">📅</span>
+          <span class="card-titulo">CONTROLE<br>DE<br>VALIDADE</span>
+          <span class="card-sub">Vencimentos e alertas</span>
+        </button>
+
+        <button type="button" class="card-modulo card-checklist" onclick="irParaTela('checklist')">
+          <span class="card-icone">✅</span>
+          <span class="card-titulo">CHECKLIST<br>VISTORIA</span>
+          <span class="card-sub">Inspeção de loja e setores</span>
+        </button>
+
+        <button type="button" class="card-modulo card-cartaz" onclick="irParaTela('cartaz')">
+          <span class="card-icone">🏷️</span>
+          <span class="card-titulo">MEU<br>CARTAZISTA</span>
+          <span class="card-sub">Prático e rápido</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CONTROLE DE VALIDADE -->
+  <section data-tela="validade" class="tela">
+    <div class="app-container">
+      <div class="topo-discreto">
+        <button type="button" class="btn-chip-topo" onclick="alert('Área de equipe em breve.')">Entrar / Equipe</button>
+      </div>
+
+      <h1 class="titulo-app">Controle de Validade</h1>
+      <button type="button" class="btn-voltar" onclick="irParaTela('menu')">← Voltar ao Menu SuperControl</button>
+
+      <div class="bloco-branco">
+        <label for="valCodigo" class="label-bloco">1. Código de Barras ou Código Interno</label>
+        <button type="button" class="btn-azul" onclick="document.getElementById('valFotoCodigo').click()">Ler Código com Câmera</button>
+        <button type="button" class="btn-claro" onclick="document.getElementById('valFotoCodigo').click()">Ler Código por Foto</button>
+        <input type="file" id="valFotoCodigo" accept="image/*" capture="environment" hidden onchange="avisoFotoCodigo(event)">
+
+        <div class="campo-com-limpar">
+          <input type="text" id="valCodigo" class="input-padrao" inputmode="numeric" placeholder="Bipe ou digite (ex: 10006)">
+          <button type="button" class="btn-limpar-campo" title="Limpar código" onclick="limparCampoCodigo()">⌫</button>
+        </div>
+
+        <div id="valCamposExtras" class="extras-validade" hidden>
+          <label for="valDescricao" class="label-menor">Descrição do produto</label>
+          <input type="text" id="valDescricao" class="input-padrao" placeholder="Ex: Maçã Gala kg">
+
+          <label for="valSetor" class="label-menor">Setor</label>
+          <select id="valSetor" class="input-padrao"></select>
+
+          <label for="valData" class="label-menor">Data de validade</label>
+          <input type="date" id="valData" class="input-padrao">
+
+          <div class="linha-atalhos-dias">
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(1)">+1 dia</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(3)">+3 dias</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(7)">+7 dias</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(15)">+15 dias</button>
+          </div>
+        </div>
+
+        <button type="button" id="btnValContinuar" class="btn-verde" onclick="continuarValidade()">Continuar</button>
+      </div>
+
+      <div class="bloco-branco">
+        <div class="cabecalho-cinza">Relatório de Vencimentos</div>
+
+        <div class="barra-acoes-rel">
+          <button type="button" class="btn-acao-mini" onclick="window.print()">Visualizar impressão</button>
+          <button type="button" class="btn-acao-mini" onclick="window.print()">Imprimir</button>
+          <button type="button" class="btn-acao-mini" onclick="exportarValidadeCsv()">Excel</button>
+          <button type="button" class="btn-acao-mini" onclick="window.print()">PDF</button>
+          <button type="button" id="btnToggleFiltroSetorVal" class="btn-quadrado" title="Filtrar por setor" onclick="alternarFiltroSetorValidade()">▢</button>
+        </div>
+
+        <div id="boxFiltroSetorVal" class="box-filtro-setor" hidden>
+          <label for="filtroSetorVal" class="label-menor">Filtrar setor:</label>
+          <select id="filtroSetorVal" class="input-padrao">
+            <option value="">Todos os setores</option>
+          </select>
+        </div>
+
+        <h3 class="subtitulo-rel">Relatório de Produtos Próximos do Vencimento</h3>
+        <strong class="label-menor">Data de vencimento:</strong>
+
+        <div class="grid-2">
+          <div>
+            <label for="valDataInicio" class="label-micro">Inicial</label>
+            <input type="date" id="valDataInicio" class="input-padrao">
+          </div>
+          <div>
+            <label for="valDataFim" class="label-micro">Final</label>
+            <input type="date" id="valDataFim" class="input-padrao">
+          </div>
+        </div>
+
+        <div class="linha-filtrar">
+          <button type="button" class="btn-azul sem-margem" onclick="filtrarValidades()">Filtrar</button>
+          <button type="button" class="btn-quadrado-grande" title="Limpar filtro" onclick="limparFiltroValidades()">↺</button>
+        </div>
+
+        <table class="tabela-val">
+          <thead>
+            <tr>
+              <th>Validade</th>
+              <th>Produto</th>
+              <th>Código</th>
+            </tr>
+          </thead>
+          <tbody id="valTabelaCorpo">
+            <tr>
+              <td colspan="3">Selecione as datas e clique em Filtrar.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grid-2 espaco-topo">
+          <button type="button" class="btn-escuro sem-margem" onclick="window.print()">Visualizar</button>
+          <button type="button" class="btn-verde sem-margem" onclick="compartilharValidades()">Compartilhar</button>
+        </div>
+
+        <button type="button" class="btn-claro espaco-topo sem-margem" onclick="exportarValidadeCsv()">Exportar Lista (CSV)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CHECKLIST — MENU PRINCIPAL (6 BOTÕES) -->
+  <section data-tela="checklist" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span>Checklist</span>
+        <span>Selecione o tipo</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('menu')">← Voltar ao Menu Principal</button>
+
+      <div class="ck-titulo-secao">Escolha qual checklist deseja acessar:</div>
+      <div class="ck-menu-lista">
+        <button type="button" class="ck-btn-grande destaque" onclick="abrirOpcoesArea('VISTORIA')">
+          📋 Vistoria
+        </button>
+        <button type="button" class="ck-btn-grande" onclick="abrirRetorno('VISTORIA')">
+          🔄 Retorno Vistoria
+        </button>
+        <button type="button" class="ck-btn-grande destaque" onclick="abrirOpcoesArea('INSPECAO')">
+          🏪 Inspeção Loja
+        </button>
+        <button type="button" class="ck-btn-grande" onclick="abrirRetorno('INSPECAO')">
+          🔄 Retorno Inspeção
+        </button>
+        <button type="button" class="ck-btn-grande destaque" onclick="abrirOpcoesArea('ANOTACOES')">
+          📝 Anotações
+        </button>
+        <button type="button" class="ck-btn-grande" onclick="abrirRelatorioAnotacoes()">
+          📋 Relatório Anotações
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. SUBTELA PADRÃO: VISTORIA / INSPEÇÃO LOJA / ANOTAÇÕES -->
+  <section data-tela="ck-opcoes" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span>Checklist</span>
+        <span id="ckOpcoesTituloDir">Inspeção Loja</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('checklist')">← Voltar para Checklists</button>
+
+      <div class="ck-titulo-secao">O que você deseja fazer?</div>
+      <div class="ck-menu-lista">
+        <button type="button" id="btnCkAcaoPrincipal" class="ck-btn-grande destaque" onclick="avancarDeOpcoes()">
+          + Fazer Inspeção
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. FUNÇÃO E NOTIFICAÇÃO (VISTORIA E INSPEÇÃO LOJA) -->
+  <section data-tela="ck-funcao" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span>Checklist</span>
+        <span id="ckFuncaoTituloDir">Inspeção Loja</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('ck-opcoes')">← Voltar para Opções</button>
+
+      <div class="ck-titulo-secao">Clique abaixo na sua função para começar:</div>
+      <div id="gridFuncoes" class="grid-2"></div>
+
+      <div class="ck-titulo-secao">Notificações:</div>
+      <div class="ck-box-notif">
+        <label class="linha-check">
+          <input type="checkbox" id="ckNotifAtiva" checked onchange="alternarCamposNotif()">
+          <span>Ativar envio de notificação</span>
+        </label>
+
+        <div id="ckNotifCampos">
+          <label for="ckNotifHorario" class="label-menor">⏰ Horário programado para receber notificação quando resolverem:</label>
+          <select id="ckNotifHorario" class="input-padrao">
+            <option value="Imediato (assim que resolver)">Imediato (assim que resolver)</option>
+            <option value="12:00">Programado: 12:00</option>
+            <option value="18:00">Programado: 18:00</option>
+            <option value="21:00">Programado: 21:00</option>
+          </select>
+
+          <label for="ckNotifTelefone" class="label-menor">📱 Telefone / WhatsApp para enviar notificação (opcional):</label>
+          <input type="tel" id="ckNotifTelefone" class="input-padrao sem-margem" placeholder="(62) 99999-9999">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. ESCOLHA DE SETOR (VISTORIA E INSPEÇÃO LOJA) -->
+  <section data-tela="ck-setores" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span id="ckSetoresTituloEsq">Vistoria</span>
+        <span id="ckSetoresFuncaoDir">👤 Gerente</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('ck-funcao')">← Alterar Cargo / Notificação</button>
+
+      <div class="ck-titulo-secao">Selecione o setor para vistoriar:</div>
+      <div id="gridSetoresVistoria" class="grid-2"></div>
+
+      <button type="button" class="btn-pausa espaco-topo" onclick="terminarVistoriaDepois()">
+        ⏸️ Terminar Vistoria Depois
+      </button>
+      <button type="button" class="btn-verde" onclick="finalizarVistoriaCompleta()">
+        🏁 Finalizar Vistoria e Ver Resumo
+      </button>
+    </div>
+  </section>
+
+  <!-- 8. LANÇAMENTO DA TAREFA NO SETOR (VISTORIA E INSPEÇÃO LOJA) -->
+  <section data-tela="ck-tarefa" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span id="ckTarefaTituloEsq">Vistoria do Setor</span>
+        <span id="ckTarefaContador">0 item(ns)</span>
+      </div>
+
+      <div class="faixa-navy">
+        <small>Setor em vistoria:</small>
+        <strong id="ckTarefaSetorNome">Padaria</strong>
+      </div>
+
+      <div class="ck-titulo-secao">Atalhos rápidos (toque para marcar):</div>
+      <div id="gridAtalhosRapidos" class="grid-3"></div>
+
+      <div class="ck-titulo-secao">O que precisa fazer ou arrumar?</div>
+      <textarea id="ckTarefaTexto" class="textarea-padrao" placeholder="Digite aqui o que precisa ser feito ou arrumado neste setor..."></textarea>
+
+      <div class="ck-box-foto">
+        <strong class="label-menor">Deseja adicionar foto deste item?</strong>
+        <div class="grid-3 espaco-topo-pequeno">
+          <button type="button" id="btnTarefaCamera" class="btn-foto-opcao" onclick="abrirSeletorFotoTarefa(true)">📷 Câmera</button>
+          <button type="button" id="btnTarefaGaleria" class="btn-foto-opcao" onclick="abrirSeletorFotoTarefa(false)">🖼️ Galeria</button>
+          <button type="button" id="btnTarefaSemFoto" class="btn-foto-opcao ativo-nao" onclick="limparFotoTarefa()">✖️ Não</button>
+        </div>
+        <input type="file" id="inputTarefaCamera" accept="image/*" capture="environment" hidden onchange="lerFotoTarefa(event)">
+        <input type="file" id="inputTarefaGaleria" accept="image/*" hidden onchange="lerFotoTarefa(event)">
+        <img id="previewFotoTarefa" class="preview-img" alt="Prévia da foto" hidden>
+      </div>
+
+      <button type="button" class="btn-navy" onclick="adicionarTarefaSetor()">
+        + Adicionar Próxima Tarefa neste Setor
+      </button>
+      <button type="button" class="btn-verde" onclick="concluirSetorAtual()">
+        ✅ Concluir este Setor
+      </button>
+      <button type="button" class="btn-pausa" onclick="terminarVistoriaDepois()">
+        ⏸️ Terminar Vistoria Depois
+      </button>
+
+      <div id="listaTarefasLancadasSetor" class="lista-lancadas"></div>
+    </div>
+  </section>
+
+  <!-- 9. RETORNO VISTORIA / RETORNO INSPEÇÃO -->
+  <section data-tela="ck-retorno" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span id="ckRetornoTituloEsq">Retorno Vistoria</span>
+        <span id="ckRetornoTituloDir">Retorno Vistoria</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('checklist')">← Voltar para Checklists</button>
+
+      <p id="ckRetornoSetoresTxt" class="texto-setores-liberados"></p>
+
+      <div class="grid-2 espaco-baixo">
+        <button type="button" id="abaRetPendente" class="btn-aba ativa" onclick="trocarAbaRetorno('pendente')">⏳ Pendente</button>
+        <button type="button" id="abaRetResolvido" class="btn-aba" onclick="trocarAbaRetorno('resolvido')">✅ Resolvido</button>
+      </div>
+
+      <input type="file" id="inputRetornoCamera" accept="image/*" capture="environment" hidden onchange="lerFotoRetorno(event)">
+      <input type="file" id="inputRetornoGaleria" accept="image/*" hidden onchange="lerFotoRetorno(event)">
+
+      <div id="listaCardsRetorno" class="lista-cards"></div>
+    </div>
+  </section>
+
+  <!-- 10. ANOTAÇÕES — ESCOLHA DO SETOR (EXCLUSIVA DE FAZER ANOTAÇÃO) -->
+  <section data-tela="anot-setor" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span>Anotações</span>
+        <span>Nova Anotação</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="abrirOpcoesArea('ANOTACOES')">← Voltar</button>
+
+      <div class="ck-titulo-secao">Escolha o setor para anotar:</div>
+      <div id="gridSetoresAnotacao" class="grid-2"></div>
+    </div>
+  </section>
+
+  <!-- 11. ANOTAÇÕES — FORMULÁRIO -->
+  <section data-tela="anot-form" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span>Anotações</span>
+        <span>Nova Anotação</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('anot-setor')">← Voltar</button>
+
+      <div class="faixa-setor-anot">
+        <span>📍 <strong>Setor:</strong> <span id="anotSetorAtualNome">Padaria</span></span>
+        <button type="button" class="btn-link-azul" onclick="irParaTela('anot-setor')">Trocar setor</button>
+      </div>
+
+      <label for="anotTexto" class="label-menor">Observação / Ocorrência:</label>
+      <textarea id="anotTexto" class="textarea-padrao" placeholder="Digite aqui a observação do setor..."></textarea>
+
+      <div class="grid-2 espaco-baixo">
+        <button type="button" class="btn-claro sem-margem" onclick="document.getElementById('inputAnotCamera').click()">📷 Tirar Foto (Opcional)</button>
+        <button type="button" class="btn-claro sem-margem" onclick="document.getElementById('inputAnotGaleria').click()">🖼️ Escolher da Galeria</button>
+      </div>
+      <input type="file" id="inputAnotCamera" accept="image/*" capture="environment" hidden onchange="lerFotoAnotacao(event)">
+      <input type="file" id="inputAnotGaleria" accept="image/*" hidden onchange="lerFotoAnotacao(event)">
+
+      <div id="anotPreviewBox" class="preview-anot-box" hidden>
+        <img id="anotPreviewImg" class="anot-thumb" alt="Foto anexada">
+        <button type="button" class="btn-remover-foto" onclick="removerFotoAnotacao()">Remover foto</button>
+      </div>
+
+      <button type="button" class="btn-navy" onclick="acrescentarAnotacao()">
+        + Acrescentar Anotação
+      </button>
+
+      <div class="ck-titulo-secao">Anotações registradas neste relatório (<span id="anotQtd">0</span>):</div>
+      <div id="anotListaRascunho" class="box-tracejado">
+        Nenhuma observação adicionada ainda. Digite acima e clique em + Acrescentar Anotação.
+      </div>
+
+      <button type="button" class="btn-verde espaco-topo" onclick="finalizarRelatorioAnotacoes()">
+        ✅ Finalizar e Gerar Relatório
+      </button>
+    </div>
+  </section>
+
+  <!-- 12. RELATÓRIO ANOTAÇÕES -->
+  <section data-tela="anot-relatorio" class="tela">
+    <div class="app-container">
+      <div class="ck-header-bar">
+        <span>Checklist</span>
+        <span>Relatório Anotações</span>
+      </div>
+      <button type="button" class="btn-voltar" onclick="irParaTela('checklist')">← Voltar para Checklists</button>
+
+      <div id="listaRelatoriosAnotacoes" class="lista-cards"></div>
+    </div>
+  </section>
+
+  <!-- 13. MEU CARTAZISTA (INTERNA RESERVADA PARA A PRÓXIMA ETAPA) -->
+  <section data-tela="cartaz" class="tela">
+    <div class="app-container">
+      <button type="button" class="btn-voltar" onclick="irParaTela('menu')">← Voltar ao Menu Principal</button>
+      <div class="bloco-branco">
+        <h2 class="titulo-interno">Meu Cartazista</h2>
+        <p class="texto-apoio">Área interna reservada para montarmos na próxima etapa.</p>
+      </div>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
