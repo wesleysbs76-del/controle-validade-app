@@ -3010,7 +3010,8 @@ function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
   const itens = obterItensRelatorioFiltrados();
   const tbody = document.getElementById("corpoRelatorio");
-  tbody.innerHTML = "";
+if (!tbody) return;
+tbody.innerHTML = "";
 
   if (!itens.length) {
     const tr = document.createElement("tr");
@@ -6308,6 +6309,21 @@ function conectarEscutaVistorias() {
 
         const grid = document.getElementById("gridModulosSuperControl");
         grid.innerHTML = "";
+window.abrirModuloSC = function (modId) {
+  if (modId !== "validade") return;
+  const app = document.getElementById("appConteudo");
+  if (app) {
+    app.classList.remove("hidden");
+    app.style.display = "block";
+  }
+  const menu = document.getElementById("gridModulosSuperControl")?.closest(".step-box, section, div");
+  if (menu && menu !== app && !menu.contains(app)) {
+    menu.classList.add("hidden");
+    menu.style.display = "none";
+  }
+  if (typeof renderizarRelatorio === "function") renderizarRelatorio();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
         MODULOS_SC.filter(m => modsLiberados.includes(m.id)).forEach(mod => {
             const card = document.createElement("div");
