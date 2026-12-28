@@ -486,61 +486,45 @@ function aoLerCodigoBarras(codigoLido) {
 
   tocarBipeLeitura();
 
-  const catalogo = lerCatalogo();
-  const cadastrado = catalogo[limpo];
-  const status = document.getElementById("statusLeitorBarras");
+  const cadastrado = lerCatalogo()[limpo];
+  const extras = document.getElementById("valCamposExtras");
+  const campoCodigo = document.getElementById("valCodigo");
+  const campoDesc = document.getElementById("valDescricao");
+  const campoSetor = document.getElementById("valSetor");
+  const campoData = document.getElementById("valData");
+  const btn = document.getElementById("btnValContinuar");
 
-  if (!cadastrado) {
-    aguardandoCadastroBipe = true;
-    idValidadeEmEdicao = null;
-    document.getElementById("valCodigo").value = limpo;
-    document.getElementById("valDescricao").value = "";
-    if (!document.getElementById("valData").value) {
-      document.getElementById("valData").value = dataLocalIso(0);
-    }
-    document.getElementById("valCamposExtras").hidden = false;
-    document.getElementById("btnValContinuar").textContent = "Cadastrar e Salvar Coleta";
-    document.getElementById("btnValExcluir").hidden = true;
-    if (status) {
-      status.textContent = "Código " + limpo + " sem cadastro. Informe o produto e o departamento abaixo.";
-    }
-    document.getElementById("valDescricao").focus();
+  aguardandoCadastroBipe = true;
+  idValidadeEmEdicao = null;
+
+  if (campoCodigo) campoCodigo.value = limpo;
+  if (campoData) campoData.value = dataLocalIso(0);
+  if (extras) extras.hidden = false;
+  document.getElementById("btnValExcluir").hidden = true;
+
+  fecharLeitorCodigoBarras();
+
+  if (cadastrado) {
+    if (campoDesc) campoDesc.value = cadastrado.descricao;
+    if (campoSetor && cadastrado.setor) campoSetor.value = cadastrado.setor;
+    if (btn) btn.textContent = "Salvar Validade e Próximo";
+    setTimeout(function () {
+      if (campoData) {
+        campoData.scrollIntoView({ behavior: "smooth", block: "center" });
+        campoData.focus();
+      }
+    }, 120);
     return;
   }
 
-  const data = document.getElementById("valData").value || dataLocalIso(0);
-  const lista = lerLista(CHAVES.validades);
-  const jaExisteMesmaData = lista.some(function (item) {
-    return item.codigo === limpo && item.data === data;
-  });
-
-  document.getElementById("valCodigo").value = "";
-
-  if (jaExisteMesmaData) {
-    if (status) {
-      status.textContent =
-        "Data e produto já cadastrado (" +
-        cadastrado.descricao +
-        " • " +
-        formatarDataBr(data) +
-        "). Pronto para a próxima coleta.";
+  if (campoDesc) campoDesc.value = "";
+  if (btn) btn.textContent = "Cadastrar Produto e Salvar";
+  setTimeout(function () {
+    if (campoDesc) {
+      campoDesc.scrollIntoView({ behavior: "smooth", block: "center" });
+      campoDesc.focus();
     }
-    return;
-  }
-
-  lista.unshift({
-    id: "VAL-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-    codigo: limpo,
-    descricao: cadastrado.descricao,
-    setor: cadastrado.setor,
-    data: data
-  });
-  salvarLista(CHAVES.validades, lista);
-
-  if (status) {
-    status.textContent = "Salvo: " + cadastrado.descricao + ". Aponte para o próximo.";
-  }
-  filtrarValidades();
+  }, 120);
 }
 
 async function abrirLeitorCodigoBarras() {
