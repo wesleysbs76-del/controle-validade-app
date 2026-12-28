@@ -482,11 +482,27 @@ function normalizarDataValidadeIso(valor) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(txt)) {
     return txt;
   }
-  const m = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!m) return "";
-  const dia = Number(m[1]);
-  const mes = Number(m[2]);
-  const ano = Number(m[3]);
+
+  const digitos = txt.replace(/\D/g, "");
+  let diaTxt = "";
+  let mesTxt = "";
+  let anoTxt = "";
+
+  if (digitos.length === 6) {
+    diaTxt = digitos.slice(0, 2);
+    mesTxt = digitos.slice(2, 4);
+    anoTxt = "20" + digitos.slice(4, 6);
+  } else if (digitos.length === 8) {
+    diaTxt = digitos.slice(0, 2);
+    mesTxt = digitos.slice(2, 4);
+    anoTxt = digitos.slice(4, 8);
+  } else {
+    return "";
+  }
+
+  const dia = Number(diaTxt);
+  const mes = Number(mesTxt);
+  const ano = Number(anoTxt);
   const teste = new Date(ano, mes - 1, dia);
   if (
     teste.getFullYear() !== ano ||
@@ -495,7 +511,7 @@ function normalizarDataValidadeIso(valor) {
   ) {
     return "";
   }
-  return m[3] + "-" + m[2] + "-" + m[1];
+  return anoTxt + "-" + mesTxt + "-" + diaTxt;
 }
 
 function selecionarOuCriarSetor(nomeSetor) {
@@ -520,7 +536,7 @@ function selecionarOuCriarSetor(nomeSetor) {
 
 function mascaraDataValidade(event) {
   const campo = event.target;
-  const digitos = campo.value.replace(/\D/g, "").slice(0, 8);
+  const digitos = campo.value.replace(/\D/g, "").slice(0, 6);
   let formatado = digitos;
   if (digitos.length > 4) {
     formatado = digitos.slice(0, 2) + "/" + digitos.slice(2, 4) + "/" + digitos.slice(4);
