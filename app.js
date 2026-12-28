@@ -450,22 +450,45 @@ function limparCampoCodigo() {
   }
 }
 
+let audioCtxBipe = null;
+
+function desbloquearAudioBipe() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!audioCtxBipe) {
+    audioCtxBipe = new AudioCtx();
+  }
+  if (audioCtxBipe.state === "suspended") {
+    audioCtxBipe.resume().catch(function () {});
+  }
+  return audioCtxBipe;
+}
+
+document.addEventListener("pointerdown", desbloquearAudioBipe, { passive: true });
+
 function tocarBipeLeitura() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const ganho = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(1400, ctx.currentTime);
-    ganho.gain.setValueAtTime(0.25, ctx.currentTime);
-    osc.connect(ganho);
-    ganho.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.14);
-    setTimeout(function () {
-      ctx.close().catch(function () {});
-    }, 250);
+    const ctx = desbloquearAudioBipe();
+    if (!ctx) return;
+
+    const tocar = function () {
+      const osc = ctx.createOscillator();
+      const ganho = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1400, ctx.currentTime);
+      ganho.gain.setValueAtTime(0.25, ctx.currentTime);
+      ganho.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+      osc.connect(ganho);
+      ganho.connect(ctx.destination);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.14);
+    };
+
+    if (ctx.state === "suspended") {
+      ctx.resume().then(tocar).catch(function () {});
+    } else {
+      tocar();
+    }
   } catch (_) {}
 
   if (navigator.vibrate) {
@@ -799,17 +822,11 @@ function continuarValidade() {
     return;
   }
 
-    tocarBipeLeitura();
-  if (navigator.vibrate) {
-    navigator.vibrate(120);
-  }
+      tocarBipeLeitura();
 
+  fecharLeitorCodigoBarras();
   voltarColetaInicial();
   filtrarValidades();
-
-  setTimeout(function () {
-    abrirLeitorCodigoBarras();
-  }, 180);
 
 }
 
