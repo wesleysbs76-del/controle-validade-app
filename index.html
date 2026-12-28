@@ -140,9 +140,9 @@
           <select id="valSetor" class="input-padrao"></select>
 
           <label for="valData" class="label-menor">Data de validade</label>
-          <input type="date" id="valData" class="input-padrao">
-
+          <input type="text" id="valData" class="input-padrao" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="mascaraDataValidade(event)">
           <div class="linha-atalhos-dias">
+
             <button type="button" class="btn-dia" onclick="somarDiasValidade(1)">+1 dia</button>
             <button type="button" class="btn-dia" onclick="somarDiasValidade(3)">+3 dias</button>
             <button type="button" class="btn-dia" onclick="somarDiasValidade(7)">+7 dias</button>
