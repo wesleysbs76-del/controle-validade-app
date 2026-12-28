@@ -250,6 +250,9 @@ async function responderImportacaoCatalogo(resposta) {
           const partes = linha.split(sep).map(function (p) {
             return p.trim().replace(/^"|"$/g, "");
           });
+                    const ean = partes[0];
+          const temQuatroColunas = partes.length >= 4;
+          const codInterno = temQuatroColunas ? partes[1] : "";
 
           const descricao = temQuatroColunas ? partes[2] : partes[1];
           const setor = (temQuatroColunas ? partes[3] : partes[2]) || "Hortifruti";
