@@ -926,3 +926,6 @@ body {
   text-align: center;
   line-height: 1.35;
 }
+#btnValContinuar {
+  scroll-margin-bottom: 18px;
+}
