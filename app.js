@@ -251,15 +251,23 @@ async function responderImportacaoCatalogo(resposta) {
             return p.trim().replace(/^"|"$/g, "");
           });
 
-          const codigo = partes[0];
-          const descricao = partes[1];
-          const setor = partes[2] || "Hortifruti";
+          const ean = partes[0];
+          const temQuatroColunas = partes.length >= 4;
+          const codInterno = temQuatroColunas ? partes[1] : "";
+          const descricao = temQuatroColunas ? partes[2] : partes[1];
+          const setor = (temQuatroColunas ? partes[3] : partes[2]) || "Hortifruti";
 
-          if (!codigo || !descricao) return;
-          if (idx === 0 && /^(c[oó]digo|cod|ean|barras)/i.test(codigo)) return;
+          if ((!ean && !codInterno) || !descricao) return;
+          if (idx === 0 && /^(c[oó]digo|cod|ean|barras)/i.test(ean)) return;
 
-          mesclado[codigo] = { descricao: descricao, setor: setor };
+          if (ean) {
+            mesclado[ean] = { descricao: descricao, setor: setor };
+          }
+          if (codInterno) {
+            mesclado[codInterno] = { descricao: descricao, setor: setor };
+          }
           importadosCsv++;
+
         });
       }
     } catch (_) {}
