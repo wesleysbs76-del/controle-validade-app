@@ -251,9 +251,6 @@ async function responderImportacaoCatalogo(resposta) {
             return p.trim().replace(/^"|"$/g, "");
           });
 
-          const ean = partes[0];
-          const temQuatroColunas = partes.length >= 4;
-          const codInterno = temQuatroColunas ? partes[1] : "";
           const descricao = temQuatroColunas ? partes[2] : partes[1];
           const setor = (temQuatroColunas ? partes[3] : partes[2]) || "Hortifruti";
 
@@ -473,6 +470,63 @@ function tocarBipeLeitura() {
   }
 }
 
+function dataLocalBr(diasSomados) {
+  return formatarDataBr(dataLocalIso(diasSomados || 0));
+}
+
+function normalizarDataValidadeIso(valor) {
+  const txt = String(valor || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(txt)) {
+    return txt;
+  }
+  const m = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return "";
+  const dia = Number(m[1]);
+  const mes = Number(m[2]);
+  const ano = Number(m[3]);
+  const teste = new Date(ano, mes - 1, dia);
+  if (
+    teste.getFullYear() !== ano ||
+    teste.getMonth() !== mes - 1 ||
+    teste.getDate() !== dia
+  ) {
+    return "";
+  }
+  return m[3] + "-" + m[2] + "-" + m[1];
+}
+
+function selecionarOuCriarSetor(nomeSetor) {
+  const campoSetor = document.getElementById("valSetor");
+  if (!campoSetor) return;
+  const limpo = String(nomeSetor || "").trim();
+  if (!limpo) return;
+
+  let opcao = Array.from(campoSetor.options).find(function (opt) {
+    return opt.value.trim().toLowerCase() === limpo.toLowerCase();
+  });
+
+  if (!opcao) {
+    opcao = document.createElement("option");
+    opcao.value = limpo;
+    opcao.textContent = limpo;
+    campoSetor.appendChild(opcao);
+  }
+
+  campoSetor.value = opcao.value;
+}
+
+function mascaraDataValidade(event) {
+  const campo = event.target;
+  const digitos = campo.value.replace(/\D/g, "").slice(0, 8);
+  let formatado = digitos;
+  if (digitos.length > 4) {
+    formatado = digitos.slice(0, 2) + "/" + digitos.slice(2, 4) + "/" + digitos.slice(4);
+  } else if (digitos.length > 2) {
+    formatado = digitos.slice(0, 2) + "/" + digitos.slice(2);
+  }
+  campo.value = formatado;
+}
+
 function aoLerCodigoBarras(codigoLido) {
   const limpo = String(codigoLido || "").trim();
   if (!limpo || aguardandoCadastroBipe) return;
@@ -490,7 +544,6 @@ function aoLerCodigoBarras(codigoLido) {
   const extras = document.getElementById("valCamposExtras");
   const campoCodigo = document.getElementById("valCodigo");
   const campoDesc = document.getElementById("valDescricao");
-  const campoSetor = document.getElementById("valSetor");
   const campoData = document.getElementById("valData");
   const btn = document.getElementById("btnValContinuar");
 
@@ -498,7 +551,7 @@ function aoLerCodigoBarras(codigoLido) {
   idValidadeEmEdicao = null;
 
   if (campoCodigo) campoCodigo.value = limpo;
-  if (campoData) campoData.value = dataLocalIso(0);
+  if (campoData) campoData.value = "";
   if (extras) extras.hidden = false;
   document.getElementById("btnValExcluir").hidden = true;
 
@@ -506,7 +559,7 @@ function aoLerCodigoBarras(codigoLido) {
 
   if (cadastrado) {
     if (campoDesc) campoDesc.value = cadastrado.descricao;
-    if (campoSetor && cadastrado.setor) campoSetor.value = cadastrado.setor;
+    selecionarOuCriarSetor(cadastrado.setor);
     if (btn) btn.textContent = "Salvar Validade e Próximo";
     setTimeout(function () {
       if (campoData) {
