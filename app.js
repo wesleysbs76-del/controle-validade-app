@@ -179,6 +179,50 @@ function salvarNoCatalogo(codigo, descricao, departamento) {
   salvo[codigo] = { descricao: descricao, setor: departamento };
   localStorage.setItem(CHAVES.catalogo, JSON.stringify(salvo));
 }
+const CHAVE_MODO_CATALOGO = "controle_modo_catalogo_v1";
+
+function aplicarModoCatalogo(modo) {
+  const boxEscolha = document.getElementById("boxEscolhaCatalogo");
+  const btnTrocar = document.getElementById("btnTrocarModoCatalogo");
+
+  if (modo === "importar") {
+    if (boxEscolha) boxEscolha.hidden = true;
+    if (btnTrocar) btnTrocar.hidden = true;
+    return;
+  }
+
+  if (modo === "zero") {
+    if (boxEscolha) boxEscolha.hidden = true;
+    if (btnTrocar) btnTrocar.hidden = false;
+    return;
+  }
+
+  if (boxEscolha) boxEscolha.hidden = false;
+  if (btnTrocar) btnTrocar.hidden = true;
+}
+
+function escolherModoCatalogo(modo) {
+  localStorage.setItem(CHAVE_MODO_CATALOGO, modo);
+  aplicarModoCatalogo(modo);
+
+  if (modo === "importar") {
+    const totalInterno = Object.keys(CATALOGO_INICIAL).length;
+    alert("Cadastro importado (" + totalInterno + " produto(s)).");
+    return;
+  }
+
+  if (modo === "zero") {
+    const campoCodigo = document.getElementById("valCodigo");
+    if (campoCodigo) campoCodigo.focus();
+  }
+}
+
+function reabrirEscolhaModoCatalogo() {
+  localStorage.removeItem(CHAVE_MODO_CATALOGO);
+  aplicarModoCatalogo("");
+}
+
+aplicarModoCatalogo(localStorage.getItem(CHAVE_MODO_CATALOGO) || "");
 
 function importarCatalogoArquivo(event) {
   const arquivo = event.target.files && event.target.files[0];
