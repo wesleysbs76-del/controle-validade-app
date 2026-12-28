@@ -569,16 +569,55 @@ function mascaraDataValidade(event) {
   campo.value = formatado;
 }
 
+let candidatoCodigoLido = "";
+let contagemCandidatoCodigo = 0;
+let instanteCandidatoCodigo = 0;
+
+function digitoVerificadorEanValido(codigo) {
+  if (!/^\d+$/.test(codigo)) return true;
+  if (codigo.length !== 8 && codigo.length !== 12 && codigo.length !== 13 && codigo.length !== 14) {
+    return true;
+  }
+  const corpo = codigo.slice(0, -1).split("").reverse();
+  let soma = 0;
+  for (let i = 0; i < corpo.length; i++) {
+    soma += Number(corpo[i]) * (i % 2 === 0 ? 3 : 1);
+  }
+  const esperado = (10 - (soma % 10)) % 10;
+  return esperado === Number(codigo[codigo.length - 1]);
+}
+
 function aoLerCodigoBarras(codigoLido) {
   const limpo = String(codigoLido || "").trim();
   if (!limpo || aguardandoCadastroBipe) return;
 
+  if (!digitoVerificadorEanValido(limpo)) {
+    return;
+  }
+
   const agora = Date.now();
+  if (limpo === candidatoCodigoLido && agora - instanteCandidatoCodigo < 900) {
+    contagemCandidatoCodigo++;
+  } else {
+    candidatoCodigoLido = limpo;
+    contagemCandidatoCodigo = 1;
+    instanteCandidatoCodigo = agora;
+    return;
+  }
+
+  if (contagemCandidatoCodigo < 2) {
+    return;
+  }
+
+  candidatoCodigoLido = "";
+  contagemCandidatoCodigo = 0;
+
   if (limpo === ultimoCodigoLido && agora - ultimoInstanteLeitura < 1500) {
     return;
   }
   ultimoCodigoLido = limpo;
   ultimoInstanteLeitura = agora;
+
 
   tocarBipeLeitura();
 
