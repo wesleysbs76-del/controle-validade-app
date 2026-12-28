@@ -713,27 +713,34 @@ function continuarValidade() {
     const cadastrado = lerCatalogo()[codigo];
     if (cadastrado) {
       document.getElementById("valDescricao").value = cadastrado.descricao;
-      document.getElementById("valSetor").value = cadastrado.setor;
+      selecionarOuCriarSetor(cadastrado.setor);
     }
-    if (!document.getElementById("valData").value) {
-      document.getElementById("valData").value = dataLocalIso(0);
-    }
+    document.getElementById("valData").value = "";
     extras.hidden = false;
-    btn.textContent = "Salvar Validade";
+    btn.textContent = cadastrado ? "Salvar Validade e Próximo" : "Cadastrar Produto e Salvar";
+    const btnVoltar = document.getElementById("btnValVoltarColeta");
+    if (btnVoltar) btnVoltar.hidden = false;
     return;
   }
 
   const descricao = document.getElementById("valDescricao").value.trim();
-  const departamento = document.getElementById("valSetor").value;
-  const data = document.getElementById("valData").value;
+  const departamento = document.getElementById("valSetor").value.trim();
+  const data = normalizarDataValidadeIso(document.getElementById("valData").value);
   if (!descricao || !departamento || !data) {
-    alert("Preencha a descrição do produto, o departamento e a data de validade.");
+    alert("Preencha a descrição do produto, o setor e uma data válida (DD/MM/AAAA).");
     return;
   }
 
-  salvarNoCatalogo(codigo, descricao, departamento);
+  try {
+    const catalogoAtual = lerCatalogo();
+    if (!catalogoAtual[codigo] || idValidadeEmEdicao !== null) {
+      salvarNoCatalogo(codigo, descricao, departamento);
+    }
+  } catch (_) {}
 
   const lista = lerLista(CHAVES.validades);
+  const veioDoBipe = aguardandoCadastroBipe;
+
   if (idValidadeEmEdicao !== null) {
     const indice = lista.findIndex(function (item, i) {
       return (item.id || String(i)) === idValidadeEmEdicao;
@@ -744,27 +751,44 @@ function continuarValidade() {
       lista[indice].setor = departamento;
       lista[indice].data = data;
     }
-  } else {
-    lista.unshift({
-      id: "VAL-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-      codigo: codigo,
-      descricao: descricao,
-      setor: departamento,
-      data: data
-    });
+    salvarLista(CHAVES.validades, lista);
+    voltarColetaInicial();
+    filtrarValidades();
+    return;
   }
-  salvarLista(CHAVES.validades, lista);
 
-  const veioDoBipe = aguardandoCadastroBipe;
-  limparFormularioValidade();
+  const jaExisteMesmaData = lista.some(function (item) {
+    return item.codigo === codigo && item.data === data;
+  });
 
-  if (veioDoBipe && streamLeitorBarras) {
-    const status = document.getElementById("statusLeitorBarras");
-    if (status) {
-      status.textContent = "Cadastrado e salvo! Aponte para o próximo código.";
-    }
+  if (jaExisteMesmaData) {
+    alert("Data e produto já cadastrado (" + descricao + " • " + formatarDataBr(data) + ").");
+    voltarColetaInicial();
+    if (veioDoBipe) abrirLeitorCodigoBarras();
+    return;
   }
+
+  lista.unshift({
+    id: "VAL-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+    codigo: codigo,
+    descricao: descricao,
+    setor: departamento,
+    data: data
+  });
+
+  try {
+    salvarLista(CHAVES.validades, lista);
+  } catch (erro) {
+    alert("Sem espaço no navegador para salvar a coleta (" + erro.message + ").");
+    return;
+  }
+
+  voltarColetaInicial();
   filtrarValidades();
+
+  if (veioDoBipe) {
+    abrirLeitorCodigoBarras();
+  }
 }
 
 function editarValidade(chaveItem) {
