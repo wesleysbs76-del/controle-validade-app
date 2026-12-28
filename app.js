@@ -771,25 +771,38 @@ function editarValidade(chaveItem) {
   });
   if (!item) return;
 
+  fecharLeitorCodigoBarras();
   idValidadeEmEdicao = chaveItem;
   aguardandoCadastroBipe = false;
-  document.getElementById("valCodigo").value = item.codigo;
-  document.getElementById("valDescricao").value = item.descricao;
-  document.getElementById("valSetor").value = item.setor;
-  document.getElementById("valData").value = item.data;
+
+  document.getElementById("valCodigo").value = item.codigo || "";
+  document.getElementById("valDescricao").value = item.descricao || "";
+  selecionarOuCriarSetor(item.setor);
+  document.getElementById("valData").value = formatarDataBr(item.data);
+
   document.getElementById("valCamposExtras").hidden = false;
   document.getElementById("btnValContinuar").textContent = "Salvar Alterações";
   document.getElementById("btnValExcluir").hidden = false;
-  document.getElementById("valDescricao").focus();
+
+  const btnVoltar = document.getElementById("btnValVoltarColeta");
+  if (btnVoltar) btnVoltar.hidden = false;
+
+  const campoDesc = document.getElementById("valDescricao");
+  if (campoDesc) {
+    campoDesc.scrollIntoView({ behavior: "smooth", block: "center" });
+    campoDesc.focus();
+  }
 }
 
 function excluirValidadeEmEdicao() {
   if (idValidadeEmEdicao === null) return;
+  if (!confirm("Deseja excluir este item coletado?")) return;
+
   const lista = lerLista(CHAVES.validades).filter(function (it, i) {
     return (it.id || String(i)) !== idValidadeEmEdicao;
   });
   salvarLista(CHAVES.validades, lista);
-  limparFormularioValidade();
+  voltarColetaInicial();
   filtrarValidades();
 }
 
