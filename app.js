@@ -554,6 +554,9 @@ function aoLerCodigoBarras(codigoLido) {
   if (campoData) campoData.value = "";
   if (extras) extras.hidden = false;
   document.getElementById("btnValExcluir").hidden = true;
+  
+  const btnVoltar = document.getElementById("btnValVoltarColeta");
+  if (btnVoltar) btnVoltar.hidden = false;
 
   fecharLeitorCodigoBarras();
 
