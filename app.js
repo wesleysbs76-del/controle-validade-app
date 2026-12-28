@@ -183,15 +183,12 @@ const CHAVE_MODO_CATALOGO = "controle_modo_catalogo_v1";
 
 function aplicarModoCatalogo(modo) {
   const boxEscolha = document.getElementById("boxEscolhaCatalogo");
+  const boxConfirmar = document.getElementById("boxConfirmarImportacao");
   const btnTrocar = document.getElementById("btnTrocarModoCatalogo");
 
-  if (modo === "importar") {
-    if (boxEscolha) boxEscolha.hidden = true;
-    if (btnTrocar) btnTrocar.hidden = true;
-    return;
-  }
+  if (boxConfirmar) boxConfirmar.hidden = true;
 
-  if (modo === "zero") {
+  if (modo) {
     if (boxEscolha) boxEscolha.hidden = true;
     if (btnTrocar) btnTrocar.hidden = false;
     return;
@@ -202,19 +199,88 @@ function aplicarModoCatalogo(modo) {
 }
 
 function escolherModoCatalogo(modo) {
-  localStorage.setItem(CHAVE_MODO_CATALOGO, modo);
-  aplicarModoCatalogo(modo);
+  const boxEscolha = document.getElementById("boxEscolhaCatalogo");
+  const boxConfirmar = document.getElementById("boxConfirmarImportacao");
 
   if (modo === "importar") {
-    const totalInterno = Object.keys(CATALOGO_INICIAL).length;
-    alert("Cadastro importado (" + totalInterno + " produto(s)).");
+    if (boxEscolha) boxEscolha.hidden = true;
+    if (boxConfirmar) boxConfirmar.hidden = false;
     return;
   }
+
+  if (boxConfirmar) boxConfirmar.hidden = true;
+  localStorage.setItem(CHAVE_MODO_CATALOGO, modo);
+  aplicarModoCatalogo(modo);
 
   if (modo === "zero") {
     const campoCodigo = document.getElementById("valCodigo");
     if (campoCodigo) campoCodigo.focus();
   }
+}
+
+async function responderImportacaoCatalogo(resposta) {
+  const boxConfirmar = document.getElementById("boxConfirmarImportacao");
+  if (boxConfirmar) boxConfirmar.hidden = true;
+
+  if (resposta === "sim") {
+    let salvo = {};
+    try {
+      salvo = JSON.parse(localStorage.getItem(CHAVES.catalogo) || "{}");
+    } catch (_) {
+      salvo = {};
+    }
+
+    const mesclado = Object.assign({}, CATALOGO_INICIAL, salvo);
+    let importadosCsv = 0;
+
+    try {
+      const resp = await fetch("catalogo.csv?v=" + Date.now());
+      if (resp.ok) {
+        const texto = (await resp.text()).replace(/^\uFEFF/, "");
+        const linhas = texto.split(/\r?\n/).filter(function (l) {
+          return l.trim() !== "";
+        });
+
+        linhas.forEach(function (linha, idx) {
+          let sep = ",";
+          if (linha.includes("|")) sep = "|";
+          else if (linha.includes(";")) sep = ";";
+          else if (linha.includes("\t")) sep = "\t";
+
+          const partes = linha.split(sep).map(function (p) {
+            return p.trim().replace(/^"|"$/g, "");
+          });
+
+          const codigo = partes[0];
+          const descricao = partes[1];
+          const setor = partes[2] || "Hortifruti";
+
+          if (!codigo || !descricao) return;
+          if (idx === 0 && /^(c[oó]digo|cod|ean|barras)/i.test(codigo)) return;
+
+          mesclado[codigo] = { descricao: descricao, setor: setor };
+          importadosCsv++;
+        });
+      }
+    } catch (_) {}
+
+    localStorage.setItem(CHAVES.catalogo, JSON.stringify(mesclado));
+    localStorage.setItem(CHAVE_MODO_CATALOGO, "importar");
+    aplicarModoCatalogo("importar");
+
+    const total = importadosCsv > 0 ? importadosCsv : Object.keys(mesclado).length;
+    alert(total + " produto(s) importado(s) do catálogo para o aplicativo.");
+    return;
+  }
+
+  if (resposta === "nao") {
+    localStorage.setItem(CHAVE_MODO_CATALOGO, "nao");
+    aplicarModoCatalogo("nao");
+    return;
+  }
+
+  localStorage.setItem(CHAVE_MODO_CATALOGO, "depois");
+  aplicarModoCatalogo("depois");
 }
 
 function reabrirEscolhaModoCatalogo() {
