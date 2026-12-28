@@ -137,19 +137,49 @@ let ultimoInstanteLeitura = 0;
 let idValidadeEmEdicao = null;
 let aguardandoCadastroBipe = false;
 
-function lerCatalogo() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVES.catalogo) || "{}");
-  } catch (_) {
-    return {};
+const CATALOGO_TEXTO = `
+10001|Banana Prata kg|Hortifruti
+10002|Maçã Gala kg|Hortifruti
+7891000100103|Leite Integral 1L|Frios
+`;
+
+const CATALOGO_INICIAL = {};
+CATALOGO_TEXTO.trim().split(/\r?\n/).forEach(function (linha) {
+  const partes = linha.split("|");
+  if (partes.length < 2) return;
+  const codigo = partes[0].trim();
+  const descricao = partes[1].trim();
+  const setor = (partes[2] || "Hortifruti").trim();
+  if (codigo && descricao) {
+    CATALOGO_INICIAL[codigo] = { descricao: descricao, setor: setor };
   }
+});
+
+function lerCatalogo() {
+  let salvo = {};
+  try {
+    salvo = JSON.parse(localStorage.getItem(CHAVES.catalogo) || "{}");
+  } catch (_) {
+    salvo = {};
+  }
+  const modo = localStorage.getItem("controle_modo_catalogo_v1");
+  if (modo === "importar") {
+    return Object.assign({}, CATALOGO_INICIAL, salvo);
+  }
+  return salvo;
 }
 
 function salvarNoCatalogo(codigo, descricao, departamento) {
-  const catalogo = lerCatalogo();
-  catalogo[codigo] = { descricao: descricao, setor: departamento };
-  localStorage.setItem(CHAVES.catalogo, JSON.stringify(catalogo));
+  let salvo = {};
+  try {
+    salvo = JSON.parse(localStorage.getItem(CHAVES.catalogo) || "{}");
+  } catch (_) {
+    salvo = {};
+  }
+  salvo[codigo] = { descricao: descricao, setor: departamento };
+  localStorage.setItem(CHAVES.catalogo, JSON.stringify(salvo));
 }
+
 function importarCatalogoArquivo(event) {
   const arquivo = event.target.files && event.target.files[0];
   if (!arquivo) return;

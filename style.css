@@ -922,3 +922,7 @@ body {
   background: #dbeafe;
   border-color: #16a34a;
 }
+.texto-pergunta-catalogo {
+  text-align: center;
+  line-height: 1.35;
+}
