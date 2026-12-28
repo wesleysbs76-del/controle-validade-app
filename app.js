@@ -799,12 +799,18 @@ function continuarValidade() {
     return;
   }
 
+    tocarBipeLeitura();
+  if (navigator.vibrate) {
+    navigator.vibrate(120);
+  }
+
   voltarColetaInicial();
   filtrarValidades();
 
-  if (veioDoBipe) {
+  setTimeout(function () {
     abrirLeitorCodigoBarras();
-  }
+  }, 180);
+
 }
 
 function editarValidade(chaveItem) {
