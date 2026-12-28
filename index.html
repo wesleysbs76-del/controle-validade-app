@@ -93,7 +93,16 @@
           </button>
         </div>
       </div>
-
+      <div id="boxConfirmarImportacao" class="bloco-branco" hidden>
+        <strong class="label-bloco texto-pergunta-catalogo">
+          Importar todos os produtos para o aplicativo?
+        </strong>
+        <div class="grid-3">
+          <button type="button" class="btn-verde sem-margem" onclick="responderImportacaoCatalogo('sim')">Sim</button>
+          <button type="button" class="btn-escuro sem-margem" onclick="responderImportacaoCatalogo('nao')">Não</button>
+          <button type="button" class="btn-claro sem-margem" onclick="responderImportacaoCatalogo('depois')">Deixar para depois</button>
+        </div>
+      </div>
       <button type="button" id="btnTrocarModoCatalogo" class="btn-claro" hidden onclick="reabrirEscolhaModoCatalogo()">
         Trocar opção do catálogo (Importar / Do zero)
       </button>
