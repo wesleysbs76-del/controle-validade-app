@@ -554,7 +554,7 @@ function aoLerCodigoBarras(codigoLido) {
   if (campoData) campoData.value = "";
   if (extras) extras.hidden = false;
   document.getElementById("btnValExcluir").hidden = true;
-  
+
   const btnVoltar = document.getElementById("btnValVoltarColeta");
   if (btnVoltar) btnVoltar.hidden = false;
 
@@ -680,6 +680,21 @@ function limparFormularioValidade() {
   document.getElementById("valCamposExtras").hidden = true;
   document.getElementById("btnValContinuar").textContent = "Continuar";
   document.getElementById("btnValExcluir").hidden = true;
+}
+function voltarColetaInicial() {
+  aguardandoCadastroBipe = false;
+  idValidadeEmEdicao = null;
+  fecharLeitorCodigoBarras();
+  limparFormularioValidade();
+
+  const btnVoltar = document.getElementById("btnValVoltarColeta");
+  if (btnVoltar) btnVoltar.hidden = true;
+
+  const campoCodigo = document.getElementById("valCodigo");
+  if (campoCodigo) {
+    campoCodigo.scrollIntoView({ behavior: "smooth", block: "center" });
+    campoCodigo.focus();
+  }
 }
 
 function continuarValidade() {
