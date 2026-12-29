@@ -942,9 +942,13 @@ body {
   display: none !important;
 }
 section[data-tela="validade"].digitando-validade > button,
-section[data-tela="validade"].digitando-validade #btnValLerCamera,
-section[data-tela="validade"].digitando-validade #btnValLerFoto,
 section[data-tela="validade"].digitando-validade .btn-azul:not(#btnValContinuar),
-section[data-tela="validade"].digitando-validade .titulo-bloco-coleta {
+section[data-tela="validade"].digitando-validade .btn-claro:not(#btnValVoltarColeta):not(.atalho-dia),
+section[data-tela="validade"].digitando-validade #valCamposExtras ~ * {
   display: none !important;
 }
+
+#btnValContinuar {
+  scroll-margin-bottom: 16px;
+}
+
