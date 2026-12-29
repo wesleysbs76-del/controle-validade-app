@@ -926,40 +926,42 @@ body {
   text-align: center;
   line-height: 1.35;
 }
-section[data-tela="validade"].digitando-validade > button,
-section[data-tela="validade"].digitando-validade > .bloco-branco ~ .bloco-branco,
+section[data-tela="validade"].digitando-validade .app-container > button,
+section[data-tela="validade"].digitando-validade .app-container > .bloco-branco ~ .bloco-branco,
 section[data-tela="validade"].digitando-validade #btnTrocarModoCatalogo {
   display: none !important;
 }
 
-section[data-tela="validade"].digitando-validade {
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
+section[data-tela="validade"].digitando-validade,
+section[data-tela="validade"].digitando-validade .app-container {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  margin-top: 0 !important;
 }
 
 section[data-tela="validade"].digitando-validade .bloco-branco {
-  padding: 12px !important;
+  padding: 10px 12px !important;
   margin-top: 0 !important;
   margin-bottom: 0 !important;
 }
 
 section[data-tela="validade"].digitando-validade .label-bloco,
 section[data-tela="validade"].digitando-validade .label-menor {
-  margin-top: 6px !important;
-  margin-bottom: 3px !important;
+  margin-top: 5px !important;
+  margin-bottom: 2px !important;
   font-size: 13px !important;
 }
 
 section[data-tela="validade"].digitando-validade .input-padrao,
 section[data-tela="validade"].digitando-validade button {
-  padding-top: 8px !important;
-  padding-bottom: 8px !important;
-  margin-top: 5px !important;
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+  margin-top: 4px !important;
   margin-bottom: 0 !important;
 }
 
 section[data-tela="validade"].digitando-validade .linha-atalhos-dias {
-  margin-top: 6px !important;
+  margin-top: 5px !important;
   gap: 6px !important;
 }
 
@@ -968,6 +970,7 @@ section[data-tela="validade"].digitando-validade .btn-dia {
   margin-top: 0 !important;
   font-size: 12px !important;
 }
+
 
 #btnValContinuar {
   background: #1d6fe2;
