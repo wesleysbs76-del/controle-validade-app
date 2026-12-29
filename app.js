@@ -466,22 +466,38 @@ function desbloquearAudioBipe() {
 
 document.addEventListener("pointerdown", desbloquearAudioBipe, { passive: true });
 
+function emitirTomBipe(ctx, frequencia, inicio, duracao, volume) {
+  const osc = ctx.createOscillator();
+  const filtro = ctx.createBiquadFilter();
+  const ganho = ctx.createGain();
+
+  osc.type = "square";
+  osc.frequency.setValueAtTime(frequencia, inicio);
+
+  filtro.type = "lowpass";
+  filtro.frequency.setValueAtTime(4200, inicio);
+
+  ganho.gain.setValueAtTime(0.0001, inicio);
+  ganho.gain.linearRampToValueAtTime(volume, inicio + 0.008);
+  ganho.gain.setValueAtTime(volume, inicio + duracao - 0.015);
+  ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao);
+
+  osc.connect(filtro);
+  filtro.connect(ganho);
+  ganho.connect(ctx.destination);
+
+  osc.start(inicio);
+  osc.stop(inicio + duracao + 0.01);
+}
+
 function tocarBipeLeitura() {
   try {
     const ctx = desbloquearAudioBipe();
     if (!ctx) return;
 
     const tocar = function () {
-      const osc = ctx.createOscillator();
-      const ganho = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(1400, ctx.currentTime);
-      ganho.gain.setValueAtTime(0.25, ctx.currentTime);
-      ganho.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
-      osc.connect(ganho);
-      ganho.connect(ctx.destination);
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.14);
+      const agora = ctx.currentTime;
+      emitirTomBipe(ctx, 2200, agora, 0.095, 0.35);
     };
 
     if (ctx.state === "suspended") {
@@ -492,7 +508,30 @@ function tocarBipeLeitura() {
   } catch (_) {}
 
   if (navigator.vibrate) {
-    navigator.vibrate(100);
+    navigator.vibrate(90);
+  }
+}
+
+function tocarBipeConfirmacao() {
+  try {
+    const ctx = desbloquearAudioBipe();
+    if (!ctx) return;
+
+    const tocar = function () {
+      const agora = ctx.currentTime;
+      emitirTomBipe(ctx, 1600, agora, 0.075, 0.32);
+      emitirTomBipe(ctx, 2400, agora + 0.095, 0.11, 0.36);
+    };
+
+    if (ctx.state === "suspended") {
+      ctx.resume().then(tocar).catch(function () {});
+    } else {
+      tocar();
+    }
+  } catch (_) {}
+
+  if (navigator.vibrate) {
+    navigator.vibrate([70, 40, 100]);
   }
 }
 
