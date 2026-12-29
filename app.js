@@ -599,8 +599,12 @@ function mostrarCampoSetor(visivel) {
   const campoSetor = document.getElementById("valSetor");
   if (!campoSetor) return;
   campoSetor.hidden = !visivel;
+  campoSetor.style.display = visivel ? "" : "none";
   const rotulo = document.querySelector('label[for="valSetor"]');
-  if (rotulo) rotulo.hidden = !visivel;
+  if (rotulo) {
+    rotulo.hidden = !visivel;
+    rotulo.style.display = visivel ? "" : "none";
+  }
 }
 
 function mascaraDataValidade(event) {

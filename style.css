@@ -938,3 +938,6 @@ body {
   color: #ffffff;
   border: none;
 }
+[hidden] {
+  display: none !important;
+}
