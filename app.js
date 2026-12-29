@@ -595,6 +595,13 @@ function selecionarOuCriarSetor(nomeSetor) {
 
   campoSetor.value = opcao.value;
 }
+function mostrarCampoSetor(visivel) {
+  const campoSetor = document.getElementById("valSetor");
+  if (!campoSetor) return;
+  campoSetor.hidden = !visivel;
+  const rotulo = document.querySelector('label[for="valSetor"]');
+  if (rotulo) rotulo.hidden = !visivel;
+}
 
 function mascaraDataValidade(event) {
   const campo = event.target;
@@ -683,6 +690,7 @@ function aoLerCodigoBarras(codigoLido) {
   if (cadastrado) {
     if (campoDesc) campoDesc.value = cadastrado.descricao;
     selecionarOuCriarSetor(cadastrado.setor);
+    mostrarCampoSetor(false);
     if (btn) btn.textContent = "Salvar Validade e Próximo";
     setTimeout(function () {
       if (campoData) {
@@ -692,7 +700,7 @@ function aoLerCodigoBarras(codigoLido) {
     }, 120);
     return;
   }
-
+  mostrarCampoSetor(true);
   if (campoDesc) campoDesc.value = "";
   if (btn) btn.textContent = "Cadastrar Produto e Salvar";
   setTimeout(function () {
@@ -832,6 +840,7 @@ function continuarValidade() {
       document.getElementById("valDescricao").value = cadastrado.descricao;
       selecionarOuCriarSetor(cadastrado.setor);
     }
+    mostrarCampoSetor(!cadastrado);
     document.getElementById("valData").value = "";
     extras.hidden = false;
     btn.textContent = cadastrado ? "Salvar Validade e Próximo" : "Cadastrar Produto e Salvar";
@@ -922,6 +931,7 @@ function editarValidade(chaveItem) {
   document.getElementById("valCodigo").value = item.codigo || "";
   document.getElementById("valDescricao").value = item.descricao || "";
   selecionarOuCriarSetor(item.setor);
+  mostrarCampoSetor(true);
   document.getElementById("valData").value = formatarDataBr(item.data);
 
   document.getElementById("valCamposExtras").hidden = false;
