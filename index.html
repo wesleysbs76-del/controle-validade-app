@@ -146,12 +146,7 @@
                 <button type="button" id="btnValVoltarColeta" class="btn-claro espaco-topo-pequeno sem-margem" hidden onclick="voltarColetaInicial()">
           ← Voltar à Coleta Inicial
         </button>
-        <div class="linha-atalhos-dias">
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(1)">+1 dia</button>
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(10)">+10 dias</button>
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(15)">+15 dias</button>
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(30)">+30 dias</button>
-          </div>
+        
         <button type="button" id="btnTrocarModoCatalogo" class="btn-claro espaco-topo-pequeno sem-margem" hidden onclick="reabrirEscolhaModoCatalogo()">
           Trocar opção do catálogo (Importar / Do zero)
         </button>
@@ -189,7 +184,12 @@
             <input type="date" id="valDataFim" class="input-padrao">
           </div>
         </div>
-
+<div class="linha-atalhos-dias">
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(1)">+1 dia</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(10)">+10 dias</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(15)">+15 dias</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(30)">+30 dias</button>
+          </div>
         <div class="linha-filtrar">
           <button type="button" class="btn-azul sem-margem" onclick="filtrarValidades()">Filtrar</button>
           <button type="button" class="btn-quadrado-grande" title="Limpar filtro" onclick="limparFiltroValidades()">↺</button>
