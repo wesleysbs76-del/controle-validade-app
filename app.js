@@ -799,9 +799,48 @@ async function fecharLeitorCodigoBarras() {
   }
 }
 
-function somarDiasValidade(dias) {
-  document.getElementById("valData").value = dataLocalIso(dias);
+function dataHojeMaisDiasIso(diasSomados) {
+  const agora = new Date();
+  const alvo = new Date(
+    agora.getFullYear(),
+    agora.getMonth(),
+    agora.getDate() + (Number(diasSomados) || 0)
+  );
+  const ano = String(alvo.getFullYear());
+  const mes = String(alvo.getMonth() + 1).padStart(2, "0");
+  const dia = String(alvo.getDate()).padStart(2, "0");
+  return ano + "-" + mes + "-" + dia;
 }
+
+function aplicarPeriodoFiltroRelatorio(diasFinais, executarFiltro) {
+  const inicio = document.getElementById("valDataInicio");
+  const fim = document.getElementById("valDataFim");
+  if (!inicio || !fim) return;
+  inicio.value = dataHojeMaisDiasIso(0);
+  fim.value = dataHojeMaisDiasIso(diasFinais);
+  if (executarFiltro && typeof filtrarValidades === "function") {
+    filtrarValidades();
+  }
+}
+
+function somarDiasValidade(dias) {
+  aplicarPeriodoFiltroRelatorio(Number(dias) || 0, true);
+}
+
+(function inicializarPeriodoPadrao7Dias() {
+  const aplicar = function () {
+    const inicio = document.getElementById("valDataInicio");
+    const fim = document.getElementById("valDataFim");
+    if (inicio && fim && !inicio.value && !fim.value) {
+      aplicarPeriodoFiltroRelatorio(7, true);
+    }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", aplicar);
+  } else {
+    aplicar();
+  }
+})();
 
 function limparFormularioValidade() {
   idValidadeEmEdicao = null;
