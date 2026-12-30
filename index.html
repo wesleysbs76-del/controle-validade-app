@@ -138,13 +138,7 @@
 
           <label for="valData" class="label-menor">Data de validade</label>
           <input type="text" id="valData" class="input-padrao" inputmode="numeric" maxlength="8" placeholder="DD/MM/AA" oninput="mascaraDataValidade(event)">
-          <div class="linha-atalhos-dias">
-
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(1)">+1 dia</button>
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(3)">+3 dias</button>
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(7)">+7 dias</button>
-            <button type="button" class="btn-dia" onclick="somarDiasValidade(15)">+15 dias</button>
-          </div>
+          
         </div>
 
         <button type="button" id="btnValContinuar" class="btn-verde" onclick="continuarValidade()">Continuar</button>
@@ -152,6 +146,12 @@
                 <button type="button" id="btnValVoltarColeta" class="btn-claro espaco-topo-pequeno sem-margem" hidden onclick="voltarColetaInicial()">
           ← Voltar à Coleta Inicial
         </button>
+        <div class="linha-atalhos-dias">
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(1)">+1 dia</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(10)">+10 dias</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(15)">+15 dias</button>
+            <button type="button" class="btn-dia" onclick="somarDiasValidade(30)">+30 dias</button>
+          </div>
         <button type="button" id="btnTrocarModoCatalogo" class="btn-claro espaco-topo-pequeno sem-margem" hidden onclick="reabrirEscolhaModoCatalogo()">
           Trocar opção do catálogo (Importar / Do zero)
         </button>
