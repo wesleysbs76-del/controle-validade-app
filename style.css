@@ -983,9 +983,18 @@ section[data-tela="validade"].digitando-validade .btn-dia {
   background: #dc2626;
   color: #ffffff;
   border: none;
+  margin-bottom: 14px !important;
 }
 
 [hidden] {
   display: none !important;
 }
+
+.linha-atalhos-dias,
+section[data-tela="validade"].digitando-validade .linha-atalhos-dias {
+  display: flex !important;
+  margin-top: 14px !important;
+  padding-top: 2px !important;
+}
+
 
