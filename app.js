@@ -1664,3 +1664,239 @@ function abrirRelatorioAnotacoes() {
 preencherSelectsSetores();
 const jaViuIntro = localStorage.getItem(CHAVES.intro) === "sim";
 irParaTela(jaViuIntro ? "menu" : "onboarding");
+const CHAVE_STORAGE_SUBLISTA = "ck_sublista_atalho_v1";
+
+function normalizarChaveAtalho(texto) {
+  return String(texto || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\bde\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function carregarRespostasSublista() {
+  if (estado.respostasSublista) return estado.respostasSublista;
+  try {
+    const salvo = localStorage.getItem(CHAVE_STORAGE_SUBLISTA);
+    estado.respostasSublista = salvo ? JSON.parse(salvo) : {};
+  } catch (e) {
+    estado.respostasSublista = {};
+  }
+  return estado.respostasSublista;
+}
+
+function salvarRespostasSublista() {
+  try {
+    localStorage.setItem(
+      CHAVE_STORAGE_SUBLISTA,
+      JSON.stringify(estado.respostasSublista || {})
+    );
+  } catch (e) {}
+}
+
+const ITENS_BALCAO_BANDEJA = [
+  "Vidro e estrutura limpos, sem sangue acumulado",
+  "Bandejas abastecidas e bem alinhadas",
+  "Temperatura do balcão dentro da faixa",
+  "Validade e etiquetas das bandejas conferidas"
+];
+
+const ITENS_SALA_BANDEJA = [
+  "Mesas, pia, piso e ralos higienizados",
+  "Bandejas, filmes e etiquetas organizados",
+  "Lixeira com tampa e saco trocado"
+];
+
+const ITENS_DESOSSA = [
+  "Serra-fita, moedor e facas higienizados",
+  "Piso, paredes e ralos limpos",
+  "Equipe usando EPI completo (luva de aço, avental, bota e touca)"
+];
+
+const ITENS_ATENDIMENTO_BALCAO = [
+  "Equipe uniformizada e postura cordial",
+  "Agilidade no atendimento da fila",
+  "Embalagem e pesagem corretas"
+];
+
+const ITENS_CAMARA_FRIA = [
+  "Temperatura dentro do padrão",
+  "Porta vedando e fechando corretamente",
+  "Caixas fora do chão e organizadas por validade (PVPS)"
+];
+
+const ITENS_POR_ATALHO = {
+  "Açougue": {
+    "balcao bandeja": ITENS_BALCAO_BANDEJA,
+    "balcao bandejas": ITENS_BALCAO_BANDEJA,
+    "balcao atendimento": [
+      "Vidro, inox e tábuas higienizados",
+      "Cortes expostos com boa aparência e padrão",
+      "Balanças limpas e funcionando",
+      "Temperatura do balcão conferida"
+    ],
+    "sala manipulacao bandeja": ITENS_SALA_BANDEJA,
+    "sala manipulacao bandejas": ITENS_SALA_BANDEJA,
+    "sala dessosa": ITENS_DESOSSA,
+    "sala desossa": ITENS_DESOSSA,
+    "sala manipulacao artesanal": [
+      "Bancadas e utensílios higienizados",
+      "Temperos e insumos identificados e dentro da validade",
+      "Produtos artesanais etiquetados com data de fabricação e validade"
+    ],
+    "recebimento mercadorias": [
+      "Temperatura da carne conferida na chegada",
+      "Embalagens íntegras e sem odor alterado",
+      "Nota fiscal e peso conferidos"
+    ],
+    "atendimento balcao": ITENS_ATENDIMENTO_BALCAO,
+    "area atendimento balcao": ITENS_ATENDIMENTO_BALCAO,
+    "precos/cartazes": [
+      "Todos os cortes com preço visível",
+      "Cartazes de oferta atualizados e sem rasuras",
+      "Preço da etiqueta batendo com o sistema"
+    ],
+    "camera fria": ITENS_CAMARA_FRIA,
+    "camara fria": ITENS_CAMARA_FRIA,
+    "deposito": [
+      "Insumos e embalagens organizados fora do chão",
+      "Local limpo e sem sinais de pragas",
+      "Produtos organizados por data de vencimento"
+    ],
+    "vestiario": [
+      "Limpeza e organização geral do espaço",
+      "Armários fechados e sem alimentos guardados",
+      "Sabonete e papel toalha abastecidos"
+    ]
+  }
+};
+
+function limparSublistaAtalho() {
+  const box = document.getElementById("ckSublistaAtalho");
+  if (box) {
+    box.hidden = true;
+    box.innerHTML = "";
+  }
+  document
+    .querySelectorAll('section[data-tela="ck-tarefa"] button.ck-atalho-ativo')
+    .forEach(function (b) {
+      b.classList.remove("ck-atalho-ativo");
+    });
+}
+
+function renderizarSublistaAtalho(nomeAtalho, botaoClicado) {
+  const box = document.getElementById("ckSublistaAtalho");
+  if (!box) return;
+
+  const setor = estado.setorAtual || "";
+  const mapaSetor = ITENS_POR_ATALHO[setor] || {};
+  const chaveAtalho = normalizarChaveAtalho(nomeAtalho);
+  const perguntas = mapaSetor[chaveAtalho];
+
+  if (!perguntas || !perguntas.length) {
+    limparSublistaAtalho();
+    return;
+  }
+
+  if (botaoClicado) {
+    document
+      .querySelectorAll('section[data-tela="ck-tarefa"] button.ck-atalho-ativo')
+      .forEach(function (b) {
+        b.classList.remove("ck-atalho-ativo");
+      });
+    botaoClicado.classList.add("ck-atalho-ativo");
+  }
+
+  const respostas = carregarRespostasSublista();
+  const chaveEstado =
+    (estado.tipoChecklistSetor || "DIARIO") + "::" + setor + "::" + chaveAtalho;
+
+  if (!respostas[chaveEstado]) {
+    respostas[chaveEstado] = perguntas.map(function (texto) {
+      return { texto: texto, status: "", obs: "" };
+    });
+    salvarRespostasSublista();
+  }
+
+  const lista = respostas[chaveEstado];
+  box.hidden = false;
+  box.innerHTML = "";
+
+  const titulo = document.createElement("div");
+  titulo.className = "ck-sublista-titulo";
+  titulo.textContent = "Checklist: " + nomeAtalho;
+  box.appendChild(titulo);
+
+  lista.forEach(function (item) {
+    const linha = document.createElement("div");
+    linha.className = "ck-sublista-item";
+
+    const txt = document.createElement("div");
+    txt.className = "ck-sublista-texto";
+    txt.textContent = item.texto;
+    linha.appendChild(txt);
+
+    const botoes = document.createElement("div");
+    botoes.className = "ck-sublista-botoes";
+
+    [
+      { valor: "OK", rotulo: "OK", classe: "ativo-ok" },
+      { valor: "NAO_OK", rotulo: "Não OK", classe: "ativo-nao-ok" },
+      { valor: "NA", rotulo: "N/A", classe: "ativo-na" }
+    ].forEach(function (op) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ck-sub-btn" + (item.status === op.valor ? " " + op.classe : "");
+      b.textContent = op.rotulo;
+      b.onclick = function () {
+        item.status = op.valor;
+        if (op.valor !== "NAO_OK") item.obs = "";
+        salvarRespostasSublista();
+        renderizarSublistaAtalho(nomeAtalho);
+      };
+      botoes.appendChild(b);
+    });
+
+    linha.appendChild(botoes);
+
+    if (item.status === "NAO_OK") {
+      const obs = document.createElement("textarea");
+      obs.className = "input-padrao ck-sub-obs";
+      obs.rows = 2;
+      obs.placeholder = "Observação do problema encontrado...";
+      obs.value = item.obs || "";
+      obs.oninput = function () {
+        item.obs = obs.value;
+        salvarRespostasSublista();
+      };
+      linha.appendChild(obs);
+    }
+
+    box.appendChild(linha);
+  });
+}
+
+document.addEventListener("click", function (ev) {
+  const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
+  if (btnAtalho) {
+    const texto = (btnAtalho.textContent || "").trim();
+    const chave = normalizarChaveAtalho(texto);
+    const mapaSetor = ITENS_POR_ATALHO[estado.setorAtual || ""] || {};
+    if (mapaSetor[chave]) {
+      renderizarSublistaAtalho(texto, btnAtalho);
+    }
+    return;
+  }
+
+  const acao = ev.target.closest(
+    'section[data-tela="ck-tarefa"] button.btn-voltar,' +
+      'section[data-tela="ck-tarefa"] button[onclick*="adicionarTarefaSetor"],' +
+      'section[data-tela="ck-tarefa"] button[onclick*="concluirSetorAtual"],' +
+      'section[data-tela="ck-tarefa"] button[onclick*="terminarVistoriaDepois"]'
+  );
+  if (acao) {
+    limparSublistaAtalho();
+  }
+});
