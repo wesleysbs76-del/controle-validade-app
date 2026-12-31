@@ -7,30 +7,27 @@ const CHAVES = {
 
 const SETORES = [
   "Açougue",
-  "Frios",
-  "Padaria",
-  "Hortifruti",
   "Cozinha",
   "Depósito",
-  "Estacionamento",
-  "Refeitório",
+  "Financeiro",
   "Frente de Caixa",
+  "Frios",
+  "Hortifruti",
+  "Manutençao",
+  "Padaria",
+  "RH",
   "Salão de Vendas",
-  "Almoxarifado",
-  "Sobreloja",
-  "Casa de Maquinas",
-  "Trocas",
-  "Câmara e Contêiner",
-  "Elevadores"
+  "Trocas/Almoxarifado"
 ];
 
 const FUNCOES = [
-  "Colaborador",
   "Encarregado",
+  "Subencarregado",
   "Gerente",
-  "Gestor",
   "Nutricionista",
-  "Subencarregado"
+  "Colaborador",
+  "Gestor"
+  
 ];
 
 const ATALHOS = [
