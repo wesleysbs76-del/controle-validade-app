@@ -41,6 +41,37 @@ const ATALHOS = [
   "Outros"
 ];
 
+const ATALHOS_POR_SETOR = {
+  "Açougue": {
+    DIARIO: [
+      "Balcão de bandejas",
+      "Balcão de atendimento",
+      "Sala manipulação bandejas",
+      "Sala de dessosa",
+      "Sala manipulação artesanal",
+      "Recebimento de mercadorias",
+      "Área atendimento balcão",
+      "Preços/Cartazes",
+      "Camera fria",
+      "Deposito",
+      "vestiário"
+    ],
+    FIM_DE_SEMANA: []
+  }
+};
+
+function obterAtalhosDoSetorAtual() {
+  const nome = estado.setorAtual || "";
+  const cfg = ATALHOS_POR_SETOR[nome];
+  if (!cfg) return ATALHOS;
+  const base = [].concat(cfg.DIARIO || []);
+  if (estado.tipoChecklistSetor === "FIM_DE_SEMANA" && Array.isArray(cfg.FIM_DE_SEMANA)) {
+    return base.concat(cfg.FIM_DE_SEMANA);
+  }
+  return base;
+}
+
+
 const estado = {
   areaAtual: "VISTORIA",
   funcaoAtual: "Gerente",
@@ -1295,7 +1326,7 @@ function abrirSetorTarefa(setor) {
 
 function renderizarAtalhosRapidos() {
   const grid = document.getElementById("gridAtalhosRapidos");
-  grid.innerHTML = ATALHOS.map(function (atalho) {
+    grid.innerHTML = obterAtalhosDoSetorAtual().map(function (atalho) {
     const ativo = estado.atalhosMarcados.includes(atalho) ? " ativo" : "";
     return (
       '<button type="button" class="btn-atalho' + ativo + '" onclick="alternarAtalho(\'' + atalho + '\')">' +
