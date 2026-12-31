@@ -1265,7 +1265,7 @@ function selecionarFuncao(funcao) {
   estado.notifHorario = document.getElementById("ckNotifHorario").value;
   estado.notifTelefone = document.getElementById("ckNotifTelefone").value.trim();
 
-  const titulo = estado.areaAtual === "INSPECAO" ? "Inspeção Loja" : "Vistoria";
+  const titulo = estado.areaAtual === "INSPECAO" ? "Checklist" : "Vistoria";
   document.getElementById("ckSetoresTituloEsq").textContent = titulo;
   document.getElementById("ckSetoresFuncaoDir").textContent = "👤 " + funcao;
   renderizarGradeSetoresVistoria();
@@ -1290,7 +1290,7 @@ function abrirSetorTarefa(setor) {
   document.getElementById("ckTarefaTexto").value = "";
   document.getElementById("ckTarefaSetorNome").textContent = setor;
   document.getElementById("ckTarefaTituloEsq").textContent =
-    estado.areaAtual === "INSPECAO" ? "Inspeção do Setor" : "Vistoria do Setor";
+  estado.areaAtual === "INSPECAO" ? "Checklist do Setor" : "Vistoria do Setor";
   renderizarAtalhosRapidos();
   atualizarListaTarefasSetor();
   irParaTela("ck-tarefa");
