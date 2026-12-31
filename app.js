@@ -1210,7 +1210,7 @@ function abrirOpcoesArea(area) {
   estado.areaAtual = area;
     const mapa = {
     VISTORIA: { dir: "Vistoria", botao: "+ Fazer Vistoria" },
-    INSPECAO: { dir: "Checklist setores", botao: "+ Checklist diario" },
+    INSPECAO: { dir: "Checklist setores", botao: "+ Checklist Segunda a Sexta" },
     ANOTACOES: { dir: "Anotações", botao: "+ Fazer Anotação" }
   };
   const info = mapa[area] || mapa.VISTORIA;
