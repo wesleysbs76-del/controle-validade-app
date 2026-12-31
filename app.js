@@ -1211,18 +1211,22 @@ function enviarNotificacaoCelularValidade() {
 /* Checklist: subtelas de entrada */
 function abrirOpcoesArea(area) {
   estado.areaAtual = area;
-  const mapa = {
+    const mapa = {
     VISTORIA: { dir: "Vistoria", botao: "+ Fazer Vistoria" },
-    INSPECAO: { dir: "Inspeção Loja", botao: "+ Fazer Inspeção" },
+    INSPECAO: { dir: "Checklist setores", botao: "+ Checklist diario" },
     ANOTACOES: { dir: "Anotações", botao: "+ Fazer Anotação" }
   };
   const info = mapa[area] || mapa.VISTORIA;
   document.getElementById("ckOpcoesTituloDir").textContent = info.dir;
   document.getElementById("btnCkAcaoPrincipal").textContent = info.botao;
+  const btnFds = document.getElementById("btnCkFimDeSemana");
+  if (btnFds) {
+    btnFds.hidden = area !== "INSPECAO";
+  }
   irParaTela("ck-opcoes");
 }
 
-function avancarDeOpcoes() {
+function avancarDeOpcoes(tipoChecklist) {
   if (estado.areaAtual === "ANOTACOES") {
     estado.rascunhoAnotacoes = [];
     removerFotoAnotacao();
@@ -1230,7 +1234,10 @@ function avancarDeOpcoes() {
     irParaTela("anot-setor");
     return;
   }
-  const rotulo = estado.areaAtual === "INSPECAO" ? "Inspeção Loja" : "Vistoria";
+  if (estado.areaAtual === "INSPECAO") {
+    estado.tipoChecklistSetor = tipoChecklist || "DIARIO";
+  }
+  const rotulo = estado.areaAtual === "INSPECAO" ? "Checklist setores" : "Vistoria";
   document.getElementById("ckFuncaoTituloDir").textContent = rotulo;
   renderizarGradeFuncoes();
   irParaTela("ck-funcao");
