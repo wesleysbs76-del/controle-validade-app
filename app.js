@@ -3438,7 +3438,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       .ck-retorno-label { font-size: 15px !important; }
       .ck-obs-input,
       .ck-retorno-input { font-size: 17px !important; min-height: 60px !important; }
-      .ck-foto-preview img { width: 84px !important; height: 84px !important; }
+      .ck-foto-preview img { width: 180px !important; height: auto !important; max-height: 220px !important; object-fit: cover !important; border-radius: 8px !important; }
       .ck-btn-pdf { font-size: 17px !important; padding: 13px 12px !important; }
     `;
     document.head.appendChild(s);
