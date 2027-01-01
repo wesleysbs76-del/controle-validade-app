@@ -3443,5 +3443,113 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     `;
     document.head.appendChild(s);
   })();
+  
+  (function ativarBotaoSalvarRetornoSupervisor() {
+    const idEstilo = "ck-btn-salvar-retorno-estilo-v1";
+    if (!document.getElementById(idEstilo)) {
+      const s = document.createElement("style");
+      s.id = idEstilo;
+      s.textContent = `
+        .ck-btn-salvar-retorno {
+          width: 100%;
+          margin-top: 12px;
+          padding: 13px 12px;
+          border: none;
+          border-radius: 8px;
+          background: #16a34a;
+          color: #ffffff;
+          font-size: 16px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .ck-aviso-retorno-salvo {
+          margin-top: 8px;
+          padding: 8px 10px;
+          border-radius: 7px;
+          background: #dcfce7;
+          color: #166534;
+          font-size: 13px;
+          font-weight: 700;
+          text-align: center;
+        }
+      `;
+      document.head.appendChild(s);
+    }
+
+    function inserirBotaoNoDetalhe() {
+      const detalhe = document.querySelector("#ckPainelRetornoAbas .ck-ret-detalhe");
+      if (!detalhe || detalhe.querySelector(".ck-btn-salvar-retorno")) return;
+
+      const camposRetorno = detalhe.querySelectorAll(".ck-retorno-input");
+      if (!camposRetorno.length) return;
+      const somenteLeitura = Array.from(camposRetorno).every(function (el) {
+        return el.readOnly;
+      });
+      if (somenteLeitura) return;
+
+      const btnSalvar = document.createElement("button");
+      btnSalvar.type = "button";
+      btnSalvar.className = "ck-btn-salvar-retorno";
+      btnSalvar.textContent = "Salvar retorno do supervisor";
+
+      btnSalvar.onclick = function () {
+        const respostas = carregarRespostasSublista();
+        const todos = agruparChecklistsPorSetorEData();
+        const grupoAtual = todos.find(function (g) {
+          return g.chaveGrupo === chaveGrupoRetornoAberta;
+        });
+
+        let temAlgumTexto = false;
+        if (grupoAtual) {
+          grupoAtual.blocos.forEach(function (bloco) {
+            bloco.itens.forEach(function (item) {
+              if (String(item.retornoSuperior || "").trim()) {
+                temAlgumTexto = true;
+                if (!item.retornoSuperiorEm) {
+                  registrarDataHoraRetorno(item);
+                }
+              }
+            });
+          });
+        }
+
+        if (!temAlgumTexto) {
+          alert("Digite pelo menos uma observação no retorno do supervisor antes de salvar.");
+          return;
+        }
+
+        salvarRespostasSublista(respostas);
+        if (typeof enviarTudoParaNuvem === "function") {
+          enviarTudoParaNuvem();
+        }
+
+        abaRetornoSelecionada = "RETORNO";
+        chaveGrupoRetornoAberta = "";
+        renderizarPainelRetornoAbas();
+
+        const painel = document.getElementById("ckPainelRetornoAbas");
+        if (painel) {
+          const aviso = document.createElement("div");
+          aviso.className = "ck-aviso-retorno-salvo";
+          aviso.textContent = "Retorno salvo na aba Retorno.";
+          painel.insertAdjacentElement("afterbegin", aviso);
+          setTimeout(function () {
+            aviso.remove();
+          }, 3500);
+        }
+      };
+
+      const btnPdf = detalhe.querySelector(".ck-btn-pdf");
+      if (btnPdf) {
+        detalhe.insertBefore(btnSalvar, btnPdf);
+      } else {
+        detalhe.appendChild(btnSalvar);
+      }
+    }
+
+    const observador = new MutationObserver(inserirBotaoNoDetalhe);
+    observador.observe(document.body, { childList: true, subtree: true });
+    inserirBotaoNoDetalhe();
+  })();
 
 })();
