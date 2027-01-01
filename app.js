@@ -2134,7 +2134,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         const fotoHtml = it.foto
           ? '<div style="margin-top:10px;"><img src="' +
             it.foto +
-            '" style="max-width:280px;max-height:210px;border-radius:8px;border:1px solid #94a3b8;"></div>'
+          '" style="width:920px;max-width:100%;height:360px;object-fit:cover;border-radius:8px;border:1px solid #94a3b8;"></div>'
           : "";
         return (
           '<div style="border-bottom:1.5px solid #cbd5e1;padding:16px 0;page-break-inside:avoid;">' +
@@ -3438,7 +3438,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       .ck-retorno-label { font-size: 15px !important; }
       .ck-obs-input,
       .ck-retorno-input { font-size: 17px !important; min-height: 60px !important; }
-      .ck-foto-preview img { width: 180px !important; height: auto !important; max-height: 220px !important; object-fit: cover !important; border-radius: 8px !important; }
+      .ck-foto-preview img { width: 360px !important; max-width: 100% !important; height: 220px !important; object-fit: cover !important; border-radius: 8px !important; }
       .ck-btn-pdf { font-size: 17px !important; padding: 13px 12px !important; }
     `;
     document.head.appendChild(s);
