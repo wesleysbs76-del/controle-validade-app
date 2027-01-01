@@ -1666,10 +1666,13 @@ const jaViuIntro = localStorage.getItem(CHAVES.intro) === "sim";
 irParaTela(jaViuIntro ? "menu" : "onboarding");
 (function () {
   const CHAVE_STORAGE_SUBLISTA = "ck_sublista_atalho_v2";
+  const CHAVE_STORAGE_FINALIZADOS = "ck_checklists_finalizados_v1";
+  const CHAVE_MODO_RETORNO = "ck_modo_retorno_ativo_v1";
   const ID_ESTILO_SUBLISTA = "ck-sublista-estilo-unico";
 
   function injetarEstiloSublista() {
-    if (document.getElementById(ID_ESTILO_SUBLISTA)) return;
+    const antigo = document.getElementById(ID_ESTILO_SUBLISTA);
+    if (antigo) antigo.remove();
     const style = document.createElement("style");
     style.id = ID_ESTILO_SUBLISTA;
     style.textContent = `
@@ -1702,8 +1705,8 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       .ck-sublista-cabecalho,
       .ck-sublista-linha {
         display: grid;
-        grid-template-columns: minmax(105px, 1.35fr) repeat(4, 28px) minmax(88px, 1fr);
-        gap: 4px;
+        grid-template-columns: minmax(130px, 1fr) repeat(4, 30px);
+        gap: 5px;
         align-items: center;
       }
 
@@ -1721,7 +1724,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
 
       .ck-sublista-item {
         border-top: 1px solid #cbd5e1;
-        padding: 8px 0;
+        padding: 10px 0;
       }
 
       .ck-sublista-item:first-of-type {
@@ -1732,20 +1735,20 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         font-size: 12px;
         font-weight: 700;
         color: #0f172a;
-        line-height: 1.25;
-        padding-right: 2px;
+        line-height: 1.3;
+        padding-right: 4px;
       }
 
       .ck-quad {
-        width: 26px;
-        height: 24px;
+        width: 28px;
+        height: 26px;
         margin: 0 auto;
         padding: 0;
         border: 2.5px solid #0f172a;
         border-radius: 5px;
         background: #ffffff;
         color: #0f172a;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 800;
         display: flex;
         align-items: center;
@@ -1777,17 +1780,42 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         color: #ffffff;
       }
 
-      .ck-aval-input {
+      .ck-obs-box,
+      .ck-retorno-box {
+        margin-top: 8px;
+        padding: 6px 8px;
+        background: #e2e8f0;
+        border-left: 3px solid #0f2942;
+        border-radius: 6px;
+      }
+
+      .ck-obs-label,
+      .ck-retorno-label {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        color: #0f2942;
+        margin-bottom: 4px;
+      }
+
+      .ck-obs-input,
+      .ck-retorno-input {
         width: 100%;
-        min-width: 0;
-        height: 26px;
-        padding: 2px 6px;
-        border: 1px solid #cbd5e1;
-        border-radius: 4px;
+        min-height: 44px;
+        padding: 6px 8px;
+        border: 1px solid #94a3b8;
+        border-radius: 5px;
         background: #ffffff;
         color: #0f172a;
-        font-size: 11px;
+        font-size: 12px;
+        font-family: inherit;
+        resize: vertical;
         box-sizing: border-box;
+      }
+
+      .ck-retorno-input[readonly] {
+        background: #f8fafc;
+        color: #334155;
       }
 
       .ck-foto-barra {
@@ -1795,13 +1823,13 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         align-items: center;
         gap: 6px;
         flex-wrap: wrap;
-        margin-top: 6px;
+        margin-top: 8px;
       }
 
       .ck-foto-btn {
         display: inline-flex;
         align-items: center;
-        padding: 4px 8px;
+        padding: 5px 9px;
         border: 1px solid #94a3b8;
         border-radius: 6px;
         background: #ffffff;
@@ -1822,8 +1850,8 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       }
 
       .ck-foto-preview img {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         object-fit: cover;
         border-radius: 6px;
         border: 1px solid #94a3b8;
@@ -1840,51 +1868,112 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         cursor: pointer;
       }
 
-      .ck-data-hora {
+      .ck-data-hora,
+      .ck-retorno-data {
         margin-top: 4px;
         font-size: 10px;
         font-weight: 600;
         color: #475569;
       }
 
-      .ck-retorno-box {
-        margin-top: 6px;
-        padding: 6px 8px;
-        background: #e2e8f0;
-        border-left: 3px solid #0f2942;
-        border-radius: 6px;
+      .ck-acoes-rodape {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid #cbd5e1;
       }
 
-      .ck-retorno-label {
-        display: block;
-        font-size: 10px;
+      .ck-btn-continuar,
+      .ck-btn-finalizar,
+      .ck-btn-pdf {
+        border: none;
+        border-radius: 8px;
+        padding: 10px 8px;
+        font-size: 12px;
         font-weight: 700;
-        color: #0f2942;
-        margin-bottom: 4px;
+        cursor: pointer;
       }
 
-      .ck-retorno-input {
+      .ck-btn-continuar {
+        background: #d97706;
+        color: #ffffff;
+      }
+
+      .ck-btn-finalizar {
+        background: #16a34a;
+        color: #ffffff;
+      }
+
+      .ck-btn-pdf {
+        background: #0f2942;
+        color: #ffffff;
         width: 100%;
-        min-height: 36px;
-        padding: 5px 7px;
-        border: 1px solid #94a3b8;
-        border-radius: 5px;
-        background: #ffffff;
-        color: #0f172a;
-        font-size: 11px;
-        font-family: inherit;
-        resize: vertical;
-        box-sizing: border-box;
-      }
-
-      .ck-retorno-data {
-        margin-top: 3px;
-        font-size: 10px;
-        font-weight: 600;
-        color: #334155;
+        margin-top: 8px;
       }
     `;
     document.head.appendChild(style);
+  }
+
+  function normalizarChaveAtalho(texto) {
+    return String(texto || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\bde\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function usuarioPodeEditarRetornoSupervisor() {
+    if (typeof estado !== "undefined" && estado) {
+      const perfil = normalizarChaveAtalho(
+        estado.perfil ||
+          estado.cargo ||
+          estado.papel ||
+          estado.tipoUsuario ||
+          (estado.usuario &&
+            (estado.usuario.perfil ||
+              estado.usuario.cargo ||
+              estado.usuario.papel)) ||
+          ""
+      );
+      if (
+        perfil.includes("admin") ||
+        perfil.includes("superv") ||
+        perfil.includes("superior") ||
+        perfil.includes("gerent") ||
+        perfil.includes("diret") ||
+        estado.isAdmin === true ||
+        estado.ehSuperior === true
+      ) {
+        return true;
+      }
+      if (perfil.includes("encarreg")) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function estaEmModoRetornoChecklist() {
+    try {
+      if (sessionStorage.getItem(CHAVE_MODO_RETORNO) === "1") return true;
+    } catch (e) {}
+    const secaoVisivel = document.querySelector(
+      'section[data-tela]:not([hidden])'
+    );
+    const nomeTela = normalizarChaveAtalho(
+      (secaoVisivel && secaoVisivel.getAttribute("data-tela")) || ""
+    );
+    return nomeTela.includes("retorno");
+  }
+
+  function definirModoRetornoChecklist(ativo) {
+    try {
+      sessionStorage.setItem(CHAVE_MODO_RETORNO, ativo ? "1" : "0");
+    } catch (e) {}
   }
 
   function ocultarAreaAntigaTarefa() {
@@ -1907,28 +1996,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         }
         atual = atual.nextElementSibling;
       }
-      return;
     }
-
-    secao
-      .querySelectorAll(
-        'button[onclick*="adicionarTarefaSetor"],' +
-          'button[onclick*="concluirSetorAtual"],' +
-          'button[onclick*="terminarVistoriaDepois"]'
-      )
-      .forEach(function (btn) {
-        btn.classList.add("ck-oculto-temporario");
-      });
-  }
-
-  function normalizarChaveAtalho(texto) {
-    return String(texto || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/\bde\b/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
   }
 
   function formatarDataHoraAgora() {
@@ -1982,6 +2050,85 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     try {
       localStorage.setItem(CHAVE_STORAGE_SUBLISTA, JSON.stringify(alvo));
     } catch (e) {}
+  }
+
+  function salvarChecklistFinalizado(registro) {
+    let lista = [];
+    try {
+      const salvo = localStorage.getItem(CHAVE_STORAGE_FINALIZADOS);
+      lista = salvo ? JSON.parse(salvo) : [];
+    } catch (e) {
+      lista = [];
+    }
+    lista.unshift(registro);
+    try {
+      localStorage.setItem(CHAVE_STORAGE_FINALIZADOS, JSON.stringify(lista));
+    } catch (e) {}
+  }
+
+  function gerarPdfECompartilhar(nomeAtalho, setor, listaItens) {
+    const janela = window.open("", "_blank");
+    if (!janela) {
+      window.print();
+      return;
+    }
+    const linhasHtml = listaItens
+      .map(function (it, i) {
+        const nota = [it.ok ? "OK" : "", it.conceito || ""]
+          .filter(Boolean)
+          .join(" / ");
+        const fotoHtml = it.foto
+          ? '<div><img src="' +
+            it.foto +
+            '" style="max-width:160px;max-height:120px;border-radius:6px;margin-top:4px;"></div>'
+          : "";
+        return (
+          '<div style="border-bottom:1px solid #cbd5e1;padding:8px 0;">' +
+          "<strong>" +
+          (i + 1) +
+          " - " +
+          it.texto +
+          "</strong>" +
+          (nota ? " [" + nota + "]" : "") +
+          (it.avaliacao
+            ? "<div>Observação do encarregado: " + it.avaliacao + "</div>"
+            : "") +
+          fotoHtml +
+          (it.atualizadoEm
+            ? '<div style="font-size:11px;color:#475569;">Avaliado em: ' +
+              it.atualizadoEm +
+              "</div>"
+            : "") +
+          (it.retornoSuperior
+            ? '<div style="margin-top:4px;"><strong>Retorno do supervisor:</strong> ' +
+              it.retornoSuperior +
+              "</div>"
+            : "") +
+          (it.retornoSuperiorEm
+            ? '<div style="font-size:11px;color:#475569;">Respondido em: ' +
+              it.retornoSuperiorEm +
+              "</div>"
+            : "") +
+          "</div>"
+        );
+      })
+      .join("");
+
+    janela.document.write(
+      "<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'>" +
+        "<title>Checklist " +
+        nomeAtalho +
+        "</title></head><body style='font-family:Arial,sans-serif;padding:16px;'>" +
+        "<h2>Checklist " +
+        nomeAtalho +
+        " (" +
+        setor.toUpperCase() +
+        ")</h2>" +
+        linhasHtml +
+        "<script>setTimeout(function(){window.print();},250);<\/script>" +
+        "</body></html>"
+    );
+    janela.document.close();
   }
 
   function reduzirImagemParaDataUrl(arquivo, callback) {
@@ -2109,7 +2256,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     };
   }
 
-    function obterOuCriarContainerSublista() {
+  function obterOuCriarContainerSublista() {
     const grade = document.getElementById("gridAtalhosRapidos");
     let box = document.getElementById("ckSublistaAtalho");
     if (!box) {
@@ -2211,7 +2358,11 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     }
 
     const lista = respostas[chaveEstado];
+    const emModoRetorno = estaEmModoRetornoChecklist();
+    const podeEditarRetorno = usuarioPodeEditarRetornoSupervisor();
+
     box.hidden = false;
+    box.style.display = "block";
     box.innerHTML = "";
 
     const titulo = document.createElement("div");
@@ -2221,7 +2372,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
 
     const cabecalho = document.createElement("div");
     cabecalho.className = "ck-sublista-cabecalho";
-    ["", "OK", "R", "B", "E", "Avaliação"].forEach(function (col) {
+    ["", "OK", "R", "B", "E"].forEach(function (col) {
       const span = document.createElement("span");
       span.textContent = col;
       cabecalho.appendChild(span);
@@ -2273,6 +2424,8 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         linha.appendChild(b);
       });
 
+      bloco.appendChild(linha);
+
       const dataHoraEl = document.createElement("div");
       dataHoraEl.className = "ck-data-hora";
       dataHoraEl.textContent = item.atualizadoEm
@@ -2280,10 +2433,17 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         : "";
       dataHoraEl.hidden = !item.atualizadoEm;
 
-      const inputAval = document.createElement("input");
-      inputAval.type = "text";
-      inputAval.className = "ck-aval-input";
-      inputAval.placeholder = "Observação...";
+      const obsBox = document.createElement("div");
+      obsBox.className = "ck-obs-box";
+
+      const obsLabel = document.createElement("label");
+      obsLabel.className = "ck-obs-label";
+      obsLabel.textContent = "Observação do encarregado";
+      obsBox.appendChild(obsLabel);
+
+      const inputAval = document.createElement("textarea");
+      inputAval.className = "ck-obs-input";
+      inputAval.placeholder = "Digite a observação da avaliação...";
       inputAval.value = item.avaliacao || "";
       inputAval.oninput = function () {
         item.avaliacao = inputAval.value;
@@ -2294,9 +2454,8 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
           : "";
         dataHoraEl.hidden = !item.atualizadoEm;
       };
-      linha.appendChild(inputAval);
-
-      bloco.appendChild(linha);
+      obsBox.appendChild(inputAval);
+      bloco.appendChild(obsBox);
 
       const barraFoto = document.createElement("div");
       barraFoto.className = "ck-foto-barra";
@@ -2346,48 +2505,124 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       bloco.appendChild(barraFoto);
       bloco.appendChild(dataHoraEl);
 
-      const retornoBox = document.createElement("div");
-      retornoBox.className = "ck-retorno-box";
+      if (emModoRetorno) {
+        const retornoBox = document.createElement("div");
+        retornoBox.className = "ck-retorno-box";
 
-      const retornoLabel = document.createElement("label");
-      retornoLabel.className = "ck-retorno-label";
-      retornoLabel.textContent = "Retorno do superior (opcional)";
-      retornoBox.appendChild(retornoLabel);
+        const retornoLabel = document.createElement("label");
+        retornoLabel.className = "ck-retorno-label";
+        retornoLabel.textContent = "Retorno do supervisor (opcional)";
+        retornoBox.appendChild(retornoLabel);
 
-      const retornoDataEl = document.createElement("div");
-      retornoDataEl.className = "ck-retorno-data";
-      retornoDataEl.textContent = item.retornoSuperiorEm
-        ? "Respondido em: " + item.retornoSuperiorEm
-        : "";
-      retornoDataEl.hidden = !item.retornoSuperiorEm;
-
-      const retornoInput = document.createElement("textarea");
-      retornoInput.className = "ck-retorno-input";
-      retornoInput.placeholder = "Resposta ou orientação do superior...";
-      retornoInput.value = item.retornoSuperior || "";
-      retornoInput.oninput = function () {
-        item.retornoSuperior = retornoInput.value;
-        registrarDataHoraRetorno(item);
-        salvarRespostasSublista(respostas);
+        const retornoDataEl = document.createElement("div");
+        retornoDataEl.className = "ck-retorno-data";
         retornoDataEl.textContent = item.retornoSuperiorEm
           ? "Respondido em: " + item.retornoSuperiorEm
           : "";
         retornoDataEl.hidden = !item.retornoSuperiorEm;
-      };
-      retornoBox.appendChild(retornoInput);
-      retornoBox.appendChild(retornoDataEl);
 
-      bloco.appendChild(retornoBox);
+        const retornoInput = document.createElement("textarea");
+        retornoInput.className = "ck-retorno-input";
+        retornoInput.placeholder = podeEditarRetorno
+          ? "Resposta ou orientação do supervisor..."
+          : "Sem retorno do supervisor até o momento.";
+        retornoInput.value = item.retornoSuperior || "";
+        if (!podeEditarRetorno) {
+          retornoInput.readOnly = true;
+        } else {
+          retornoInput.oninput = function () {
+            item.retornoSuperior = retornoInput.value;
+            registrarDataHoraRetorno(item);
+            salvarRespostasSublista(respostas);
+            retornoDataEl.textContent = item.retornoSuperiorEm
+              ? "Respondido em: " + item.retornoSuperiorEm
+              : "";
+            retornoDataEl.hidden = !item.retornoSuperiorEm;
+          };
+        }
+        retornoBox.appendChild(retornoInput);
+        retornoBox.appendChild(retornoDataEl);
+        bloco.appendChild(retornoBox);
+      }
+
       box.appendChild(bloco);
     });
+
+    const rodape = document.createElement("div");
+    rodape.className = "ck-acoes-rodape";
+
+    const btnContinuar = document.createElement("button");
+    btnContinuar.type = "button";
+    btnContinuar.className = "ck-btn-continuar";
+    btnContinuar.textContent = "Continuar checklist depois";
+    btnContinuar.onclick = function () {
+      salvarRespostasSublista(respostas);
+      limparSublistaAtalho();
+      if (typeof terminarVistoriaDepois === "function") {
+        terminarVistoriaDepois();
+      } else {
+        alert("Checklist salvo para continuar depois.");
+      }
+    };
+    rodape.appendChild(btnContinuar);
+
+    const btnFinalizar = document.createElement("button");
+    btnFinalizar.type = "button";
+    btnFinalizar.className = "ck-btn-finalizar";
+    btnFinalizar.textContent = "Finalizar checklist";
+    btnFinalizar.onclick = function () {
+      salvarRespostasSublista(respostas);
+      salvarChecklistFinalizado({
+        chave: chaveEstado,
+        setor: setor,
+        atalho: nomeAtalho,
+        finalizadoEm: formatarDataHoraAgora(),
+        itens: lista
+      });
+      limparSublistaAtalho();
+      if (typeof concluirSetorAtual === "function") {
+        concluirSetorAtual();
+      } else {
+        alert("Checklist finalizado e salvo.");
+      }
+    };
+    rodape.appendChild(btnFinalizar);
+
+    box.appendChild(rodape);
+
+    if (emModoRetorno) {
+      const btnPdf = document.createElement("button");
+      btnPdf.type = "button";
+      btnPdf.className = "ck-btn-pdf";
+      btnPdf.textContent = "Gerar PDF para enviar no WhatsApp";
+      btnPdf.onclick = function () {
+        gerarPdfECompartilhar(nomeAtalho, setor, lista);
+      };
+      box.appendChild(btnPdf);
+    }
   }
 
   injetarEstiloSublista();
   ocultarAreaAntigaTarefa();
 
-    document.addEventListener(
+  document.addEventListener(
     "click",
     function (ev) {
+      const btnQualquer = ev.target.closest("button");
+      if (btnQualquer && !btnQualquer.closest("#ckSublistaAtalho")) {
+        const rotulo = normalizarChaveAtalho(btnQualquer.textContent || "");
+        if (rotulo.includes("retorno") && rotulo.includes("checklist")) {
+          definirModoRetornoChecklist(true);
+        } else if (
+          rotulo.includes("segunda") ||
+          rotulo.includes("sexta") ||
+          rotulo === "vistoria" ||
+          rotulo === "inspecao loja"
+        ) {
+          definirModoRetornoChecklist(false);
+        }
+      }
+
       const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
       if (btnAtalho) {
         const texto = (btnAtalho.textContent || "").trim();
