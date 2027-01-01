@@ -2122,7 +2122,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     } catch (e) {}
   }
 
-  function gerarPdfECompartilhar(nomeAtalho, setor, listaItens) {
+    function gerarPdfECompartilhar(nomeAtalho, setor, listaItens) {
     const janela = window.open("", "_blank");
     if (!janela) {
       window.print();
@@ -2132,34 +2132,36 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       .map(function (it, i) {
         const nota = descreverConceito(normalizarConceitoItem(it));
         const fotoHtml = it.foto
-          ? '<div><img src="' +
+          ? '<div style="margin-top:8px;"><img src="' +
             it.foto +
-            '" style="max-width:160px;max-height:120px;border-radius:6px;margin-top:4px;"></div>'
+            '" style="max-width:240px;max-height:180px;border-radius:8px;border:1px solid #94a3b8;"></div>'
           : "";
         return (
-          '<div style="border-bottom:1px solid #cbd5e1;padding:8px 0;">' +
-          "<strong>" +
+          '<div style="border-bottom:1.5px solid #cbd5e1;padding:14px 0;page-break-inside:avoid;">' +
+          '<div style="font-size:17px;font-weight:700;color:#0f172a;line-height:1.35;">' +
           (i + 1) +
           " - " +
           it.texto +
-          "</strong>" +
           (nota ? " [" + nota + " - VERIFICADO]" : "") +
+          "</div>" +
           (it.avaliacao
-            ? "<div>Observação do encarregado: " + it.avaliacao + "</div>"
+            ? '<div style="font-size:15px;color:#1e293b;margin-top:6px;line-height:1.4;"><strong>Observação do encarregado:</strong> ' +
+              it.avaliacao +
+              "</div>"
             : "") +
           fotoHtml +
           (it.atualizadoEm
-            ? '<div style="font-size:11px;color:#475569;">Avaliado em: ' +
+            ? '<div style="font-size:13px;color:#475569;margin-top:6px;">Avaliado em: ' +
               it.atualizadoEm +
               "</div>"
             : "") +
           (it.retornoSuperior
-            ? '<div style="margin-top:4px;"><strong>Retorno do supervisor:</strong> ' +
+            ? '<div style="font-size:15px;color:#0f2942;margin-top:8px;line-height:1.4;"><strong>Retorno do supervisor:</strong> ' +
               it.retornoSuperior +
               "</div>"
             : "") +
           (it.retornoSuperiorEm
-            ? '<div style="font-size:11px;color:#475569;">Respondido em: ' +
+            ? '<div style="font-size:13px;color:#475569;margin-top:4px;">Respondido em: ' +
               it.retornoSuperiorEm +
               "</div>"
             : "") +
@@ -2170,10 +2172,11 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
 
     janela.document.write(
       "<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'>" +
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
         "<title>Checklist " +
         nomeAtalho +
-        "</title></head><body style='font-family:Arial,sans-serif;padding:16px;'>" +
-        "<h2>Checklist " +
+        "</title></head><body style='font-family:Arial,sans-serif;padding:22px;font-size:15px;color:#0f172a;'>" +
+        "<h2 style='font-size:24px;margin:0 0 14px;color:#0f2942;'>Checklist " +
         nomeAtalho +
         " (" +
         setor.toUpperCase() +
@@ -3419,5 +3422,26 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   });
   setTimeout(puxarTudoDaNuvem, 300);
   setInterval(puxarTudoDaNuvem, 5000);
+  (function aumentarLetrasRetornoESublista() {
+    const id = "ck-letras-maiores-v1";
+    const antigo = document.getElementById(id);
+    if (antigo) antigo.remove();
+    const s = document.createElement("style");
+    s.id = id;
+    s.textContent = `
+      .ck-sublista-titulo { font-size: 19px !important; }
+      .ck-ret-atalho-titulo { font-size: 16px !important; }
+      .ck-sublista-texto { font-size: 16px !important; line-height: 1.35 !important; }
+      .ck-data-hora,
+      .ck-retorno-data { font-size: 13.5px !important; color: #334155 !important; }
+      .ck-obs-label,
+      .ck-retorno-label { font-size: 13px !important; }
+      .ck-obs-input,
+      .ck-retorno-input { font-size: 15px !important; min-height: 54px !important; }
+      .ck-foto-preview img { width: 72px !important; height: 72px !important; }
+      .ck-btn-pdf { font-size: 15px !important; padding: 12px 10px !important; }
+    `;
+    document.head.appendChild(s);
+  })();
 
 })();
