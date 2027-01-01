@@ -2712,4 +2712,539 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     },
     true
   );
+    const ID_ESTILO_RETORNO_ABAS = "ck-retorno-abas-estilo-v1";
+  const ID_PAINEL_RETORNO_ABAS = "ckPainelRetornoAbas";
+  let abaRetornoSelecionada = "REALIZADO";
+  let chaveGrupoRetornoAberta = "";
+
+  function injetarEstiloRetornoAbas() {
+    if (document.getElementById(ID_ESTILO_RETORNO_ABAS)) return;
+    const style = document.createElement("style");
+    style.id = ID_ESTILO_RETORNO_ABAS;
+    style.textContent = `
+      .ck-ret-oculto {
+        display: none !important;
+      }
+
+      #ckPainelRetornoAbas {
+        margin-top: 10px;
+      }
+
+      .ck-ret-abas {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .ck-ret-aba-btn {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 9px 6px;
+        background: #ffffff;
+        color: #0f2942;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .ck-ret-aba-btn.ativa {
+        background: #0f2942;
+        border-color: #0f2942;
+        color: #ffffff;
+      }
+
+      .ck-ret-vazio {
+        padding: 14px 10px;
+        text-align: center;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        color: #475569;
+        font-size: 12px;
+      }
+
+      .ck-ret-card-setor {
+        width: 100%;
+        text-align: left;
+        margin-bottom: 8px;
+        padding: 11px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #0f172a;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        box-sizing: border-box;
+      }
+
+      .ck-ret-card-titulo {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f2942;
+      }
+
+      .ck-ret-card-sub {
+        font-size: 11px;
+        color: #475569;
+        margin-top: 2px;
+      }
+
+      .ck-ret-badge {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 7px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .ck-ret-badge.realizado {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .ck-ret-badge.retorno {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+
+      .ck-ret-detalhe {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 10px;
+      }
+
+      .ck-ret-voltar-lista {
+        border: none;
+        border-radius: 7px;
+        background: #0f2942;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 6px 10px;
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+
+      .ck-ret-atalho-titulo {
+        font-size: 12px;
+        font-weight: 800;
+        color: #0f2942;
+        margin: 10px 0 4px;
+        padding-bottom: 2px;
+        border-bottom: 1px solid #cbd5e1;
+      }
+
+      .ck-ret-item {
+        padding: 8px 0;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .ck-ret-item:last-child {
+        border-bottom: none;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function formatarNomeSetorBonito(chaveSetor) {
+    const mapa = {
+      acougue: "Açougue",
+      padaria: "Padaria",
+      hortifruti: "Hortifruti",
+      frios: "Frios",
+      cozinha: "Cozinha",
+      deposito: "Depósito",
+      financeiro: "Financeiro",
+      "frente de caixa": "Frente de Caixa",
+      manutencao: "Manutenção",
+      rh: "RH",
+      "salao de vendas": "Salão de Vendas",
+      "trocas/almoxarifado": "Trocas/Almoxarifado"
+    };
+    const norm = normalizarChaveAtalho(chaveSetor);
+    if (mapa[norm]) return mapa[norm];
+    if (!chaveSetor) return "Setor";
+    return chaveSetor.charAt(0).toUpperCase() + chaveSetor.slice(1);
+  }
+
+  function formatarNomeAtalhoBonito(chaveAtalho) {
+    if (!chaveAtalho) return "Checklist";
+    return chaveAtalho.charAt(0).toUpperCase() + chaveAtalho.slice(1);
+  }
+
+  function extrairDataCurta(textoDataHora) {
+    const match = String(textoDataHora || "").match(/(\d{2}\/\d{2}\/\d{4})/);
+    if (match) return match[1];
+    return new Date().toLocaleDateString("pt-BR");
+  }
+
+  function localizarSecaoRetornoVisivel() {
+    const secoes = document.querySelectorAll("section[data-tela]");
+    let encontrada = null;
+    secoes.forEach(function (sec) {
+      if (sec.hidden) return;
+      const estilo = window.getComputedStyle(sec);
+      if (estilo.display === "none") return;
+      const tela = normalizarChaveAtalho(sec.getAttribute("data-tela") || "");
+      const texto = normalizarChaveAtalho((sec.textContent || "").slice(0, 120));
+      if (tela.includes("retorno") || texto.includes("retorno inspecao") || texto.includes("retorno checklist")) {
+        encontrada = sec;
+      }
+    });
+    return encontrada;
+  }
+
+  function agruparChecklistsPorSetorEData() {
+    const respostas = carregarRespostasSublista();
+    const grupos = {};
+
+    Object.keys(respostas).forEach(function (chaveEstado) {
+      const itens = respostas[chaveEstado];
+      if (!Array.isArray(itens)) return;
+
+      const itensPreenchidos = itens.filter(function (it) {
+        return Boolean(
+          normalizarConceitoItem(it) ||
+            String(it.avaliacao || "").trim() ||
+            it.foto ||
+            String(it.retornoSuperior || "").trim()
+        );
+      });
+      if (!itensPreenchidos.length) return;
+
+      const partes = chaveEstado.split("::");
+      const chaveSetor = partes[1] || "acougue";
+      const chaveAtalho = partes[2] || "geral";
+      const primeiroComData = itensPreenchidos.find(function (it) {
+        return Boolean(it.atualizadoEm);
+      });
+      const dataDia = extrairDataCurta(
+        primeiroComData ? primeiroComData.atualizadoEm : ""
+      );
+      const chaveGrupo = chaveSetor + "::" + dataDia;
+
+      if (!grupos[chaveGrupo]) {
+        grupos[chaveGrupo] = {
+          chaveGrupo: chaveGrupo,
+          chaveSetor: chaveSetor,
+          nomeSetor: formatarNomeSetorBonito(chaveSetor),
+          dataDia: dataDia,
+          blocos: [],
+          temRetorno: false
+        };
+      }
+
+      const blocoTemRetorno = itensPreenchidos.some(function (it) {
+        return Boolean(String(it.retornoSuperior || "").trim());
+      });
+      if (blocoTemRetorno) {
+        grupos[chaveGrupo].temRetorno = true;
+      }
+
+      grupos[chaveGrupo].blocos.push({
+        chaveAtalho: chaveAtalho,
+        nomeAtalho: formatarNomeAtalhoBonito(chaveAtalho),
+        itens: itensPreenchidos
+      });
+    });
+
+    return Object.values(grupos);
+  }
+
+  function renderizarPainelRetornoAbas() {
+    const secao = localizarSecaoRetornoVisivel();
+    if (!secao) return;
+
+    injetarEstiloRetornoAbas();
+
+    let painel = document.getElementById(ID_PAINEL_RETORNO_ABAS);
+    if (!painel || !secao.contains(painel)) {
+      if (painel) painel.remove();
+      painel = document.createElement("div");
+      painel.id = ID_PAINEL_RETORNO_ABAS;
+
+      const botoes = Array.from(secao.querySelectorAll("button"));
+      const btnPendente = botoes.find(function (b) {
+        return normalizarChaveAtalho(b.textContent || "") === "pendente";
+      });
+      const ancora =
+        (btnPendente && btnPendente.parentElement) ||
+        secao.querySelector(".btn-voltar") ||
+        secao.firstElementChild;
+
+      if (ancora && ancora.parentNode) {
+        let irmao = ancora.nextElementSibling;
+        while (irmao) {
+          if (irmao.id !== ID_PAINEL_RETORNO_ABAS) {
+            irmao.classList.add("ck-ret-oculto");
+          }
+          irmao = irmao.nextElementSibling;
+        }
+        if (btnPendente && btnPendente.parentElement === ancora) {
+          ancora.classList.add("ck-ret-oculto");
+        }
+        ancora.insertAdjacentElement("afterend", painel);
+      } else {
+        secao.appendChild(painel);
+      }
+    }
+
+    const todosGrupos = agruparChecklistsPorSetorEData();
+    const listaRealizados = todosGrupos.filter(function (g) {
+      return !g.temRetorno;
+    });
+    const listaRetornos = todosGrupos.filter(function (g) {
+      return g.temRetorno;
+    });
+
+    painel.innerHTML = "";
+
+    const abas = document.createElement("div");
+    abas.className = "ck-ret-abas";
+
+    const btnRealizado = document.createElement("button");
+    btnRealizado.type = "button";
+    btnRealizado.className =
+      "ck-ret-aba-btn" + (abaRetornoSelecionada === "REALIZADO" ? " ativa" : "");
+    btnRealizado.textContent = "Realizado (" + listaRealizados.length + ")";
+    btnRealizado.onclick = function () {
+      abaRetornoSelecionada = "REALIZADO";
+      chaveGrupoRetornoAberta = "";
+      renderizarPainelRetornoAbas();
+    };
+    abas.appendChild(btnRealizado);
+
+    const btnRetorno = document.createElement("button");
+    btnRetorno.type = "button";
+    btnRetorno.className =
+      "ck-ret-aba-btn" + (abaRetornoSelecionada === "RETORNO" ? " ativa" : "");
+    btnRetorno.textContent = "Retorno (" + listaRetornos.length + ")";
+    btnRetorno.onclick = function () {
+      abaRetornoSelecionada = "RETORNO";
+      chaveGrupoRetornoAberta = "";
+      renderizarPainelRetornoAbas();
+    };
+    abas.appendChild(btnRetorno);
+
+    painel.appendChild(abas);
+
+    const grupoAberto = todosGrupos.find(function (g) {
+      return g.chaveGrupo === chaveGrupoRetornoAberta;
+    });
+
+    if (grupoAberto) {
+      const detalhe = document.createElement("div");
+      detalhe.className = "ck-ret-detalhe";
+
+      const btnVoltarLista = document.createElement("button");
+      btnVoltarLista.type = "button";
+      btnVoltarLista.className = "ck-ret-voltar-lista";
+      btnVoltarLista.textContent = "← Voltar para lista";
+      btnVoltarLista.onclick = function () {
+        chaveGrupoRetornoAberta = "";
+        abaRetornoSelecionada = grupoAberto.temRetorno ? "RETORNO" : "REALIZADO";
+        renderizarPainelRetornoAbas();
+      };
+      detalhe.appendChild(btnVoltarLista);
+
+      const titulo = document.createElement("div");
+      titulo.className = "ck-sublista-titulo";
+      titulo.textContent = grupoAberto.nomeSetor + " - " + grupoAberto.dataDia;
+      detalhe.appendChild(titulo);
+
+      const respostas = carregarRespostasSublista();
+      const podeEditar = usuarioPodeEditarRetornoSupervisor();
+
+      grupoAberto.blocos.forEach(function (blocoAtalho) {
+        const subTitulo = document.createElement("div");
+        subTitulo.className = "ck-ret-atalho-titulo";
+        subTitulo.textContent = blocoAtalho.nomeAtalho;
+        detalhe.appendChild(subTitulo);
+
+        blocoAtalho.itens.forEach(function (item, idx) {
+          const row = document.createElement("div");
+          row.className = "ck-ret-item";
+
+          const conceito = descreverConceito(normalizarConceitoItem(item));
+          const cab = document.createElement("div");
+          cab.className = "ck-sublista-texto";
+          cab.textContent =
+            idx + 1 + " - " + item.texto + (conceito ? " (" + conceito + ")" : "");
+          row.appendChild(cab);
+
+          if (item.avaliacao) {
+            const obsTxt = document.createElement("div");
+            obsTxt.className = "ck-data-hora";
+            obsTxt.textContent = "Obs. encarregado: " + item.avaliacao;
+            row.appendChild(obsTxt);
+          }
+
+          if (item.foto) {
+            const prev = document.createElement("div");
+            prev.className = "ck-foto-preview";
+            prev.style.marginTop = "5px";
+            const img = document.createElement("img");
+            img.src = item.foto;
+            img.alt = "Foto do item";
+            prev.appendChild(img);
+            row.appendChild(prev);
+          }
+
+          if (item.atualizadoEm) {
+            const dh = document.createElement("div");
+            dh.className = "ck-data-hora";
+            dh.textContent = "Avaliado em: " + item.atualizadoEm;
+            row.appendChild(dh);
+          }
+
+          const retornoBox = document.createElement("div");
+          retornoBox.className = "ck-retorno-box";
+
+          const retornoLabel = document.createElement("label");
+          retornoLabel.className = "ck-retorno-label";
+          retornoLabel.textContent = "Retorno do supervisor (opcional)";
+          retornoBox.appendChild(retornoLabel);
+
+          const retornoDataEl = document.createElement("div");
+          retornoDataEl.className = "ck-retorno-data";
+          retornoDataEl.textContent = item.retornoSuperiorEm
+            ? "Respondido em: " + item.retornoSuperiorEm
+            : "";
+          retornoDataEl.hidden = !item.retornoSuperiorEm;
+
+          const retornoInput = document.createElement("textarea");
+          retornoInput.className = "ck-retorno-input";
+          retornoInput.placeholder = podeEditar
+            ? "Escreva o retorno para mover este setor para a aba Retorno..."
+            : "Sem retorno do supervisor até o momento.";
+          retornoInput.value = item.retornoSuperior || "";
+          if (!podeEditar) {
+            retornoInput.readOnly = true;
+          } else {
+            retornoInput.oninput = function () {
+              item.retornoSuperior = retornoInput.value;
+              registrarDataHoraRetorno(item);
+              salvarRespostasSublista(respostas);
+              retornoDataEl.textContent = item.retornoSuperiorEm
+                ? "Respondido em: " + item.retornoSuperiorEm
+                : "";
+              retornoDataEl.hidden = !item.retornoSuperiorEm;
+              const atualizado = agruparChecklistsPorSetorEData().find(function (g) {
+                return g.chaveGrupo === grupoAberto.chaveGrupo;
+              });
+              const temRet = Boolean(atualizado && atualizado.temRetorno);
+              abaRetornoSelecionada = temRet ? "RETORNO" : "REALIZADO";
+              const qtdRealizados = agruparChecklistsPorSetorEData().filter(
+                function (g) {
+                  return !g.temRetorno;
+                }
+              ).length;
+              const qtdRetornos = agruparChecklistsPorSetorEData().filter(
+                function (g) {
+                  return g.temRetorno;
+                }
+              ).length;
+              btnRealizado.textContent = "Realizado (" + qtdRealizados + ")";
+              btnRetorno.textContent = "Retorno (" + qtdRetornos + ")";
+              btnRealizado.classList.toggle("ativa", !temRet);
+              btnRetorno.classList.toggle("ativa", temRet);
+            };
+          }
+
+          retornoBox.appendChild(retornoInput);
+          retornoBox.appendChild(retornoDataEl);
+          row.appendChild(retornoBox);
+          detalhe.appendChild(row);
+        });
+      });
+
+      const todosItensGrupo = grupoAberto.blocos.reduce(function (acc, b) {
+        return acc.concat(b.itens);
+      }, []);
+      const btnPdf = document.createElement("button");
+      btnPdf.type = "button";
+      btnPdf.className = "ck-btn-pdf";
+      btnPdf.textContent = "Gerar PDF para enviar no WhatsApp";
+      btnPdf.onclick = function () {
+        gerarPdfECompartilhar(
+          grupoAberto.nomeSetor + " " + grupoAberto.dataDia,
+          grupoAberto.nomeSetor,
+          todosItensGrupo
+        );
+      };
+      detalhe.appendChild(btnPdf);
+
+      painel.appendChild(detalhe);
+      return;
+    }
+
+    const listaExibida =
+      abaRetornoSelecionada === "REALIZADO" ? listaRealizados : listaRetornos;
+
+    if (!listaExibida.length) {
+      const vazio = document.createElement("div");
+      vazio.className = "ck-ret-vazio";
+      vazio.textContent =
+        abaRetornoSelecionada === "REALIZADO"
+          ? "Nenhum setor realizado aguardando retorno."
+          : "Nenhum setor com retorno do supervisor ainda.";
+      painel.appendChild(vazio);
+      return;
+    }
+
+    listaExibida.forEach(function (grupo) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "ck-ret-card-setor";
+      card.onclick = function () {
+        chaveGrupoRetornoAberta = grupo.chaveGrupo;
+        renderizarPainelRetornoAbas();
+      };
+
+      const info = document.createElement("div");
+      const tit = document.createElement("div");
+      tit.className = "ck-ret-card-titulo";
+      tit.textContent = grupo.nomeSetor + " " + grupo.dataDia;
+      info.appendChild(tit);
+
+      const sub = document.createElement("div");
+      sub.className = "ck-ret-card-sub";
+      sub.textContent =
+        grupo.blocos.length +
+        (grupo.blocos.length === 1 ? " ponto avaliado" : " pontos avaliados");
+      info.appendChild(sub);
+
+      const badge = document.createElement("span");
+      badge.className =
+        "ck-ret-badge " + (grupo.temRetorno ? "retorno" : "realizado");
+      badge.textContent = grupo.temRetorno ? "Retorno" : "Realizado";
+
+      card.appendChild(info);
+      card.appendChild(badge);
+      painel.appendChild(card);
+    });
+  }
+
+  document.addEventListener(
+    "click",
+    function (ev) {
+      const btn = ev.target.closest("button");
+      if (!btn || btn.closest("#" + ID_PAINEL_RETORNO_ABAS)) return;
+      const rotulo = normalizarChaveAtalho(btn.textContent || "");
+      if (rotulo.includes("retorno")) {
+        abaRetornoSelecionada = "REALIZADO";
+        chaveGrupoRetornoAberta = "";
+        setTimeout(renderizarPainelRetornoAbas, 60);
+      }
+    },
+    true
+  );
+
+  setTimeout(renderizarPainelRetornoAbas, 120);
+
 })();
