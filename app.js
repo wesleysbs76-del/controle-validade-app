@@ -2109,17 +2109,19 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     };
   }
 
-  function obterOuCriarContainerSublista() {
+    function obterOuCriarContainerSublista() {
+    const grade = document.getElementById("gridAtalhosRapidos");
     let box = document.getElementById("ckSublistaAtalho");
     if (!box) {
-      const grade = document.getElementById("gridAtalhosRapidos");
-      if (grade && grade.parentNode) {
-        box = document.createElement("div");
-        box.id = "ckSublistaAtalho";
-        box.hidden = true;
-        grade.insertAdjacentElement("afterend", box);
-      }
+      box = document.createElement("div");
+      box.id = "ckSublistaAtalho";
     }
+    if (grade && grade.parentNode && box.previousElementSibling !== grade) {
+      grade.insertAdjacentElement("afterend", box);
+    }
+    box.classList.remove("ck-oculto-temporario");
+    box.hidden = false;
+    box.style.display = "block";
     return box;
   }
 
@@ -2127,6 +2129,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     const box = document.getElementById("ckSublistaAtalho");
     if (box) {
       box.hidden = true;
+      box.style.display = "none";
       box.innerHTML = "";
     }
     document
