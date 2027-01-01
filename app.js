@@ -1958,22 +1958,29 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   }
 
   function carregarRespostasSublista() {
-    if (estado.respostasSublista) return estado.respostasSublista;
+    if (typeof estado !== "undefined" && estado && estado.respostasSublista) {
+      return estado.respostasSublista;
+    }
+    let dados = {};
     try {
       const salvo = localStorage.getItem(CHAVE_STORAGE_SUBLISTA);
-      estado.respostasSublista = salvo ? JSON.parse(salvo) : {};
+      dados = salvo ? JSON.parse(salvo) : {};
     } catch (e) {
-      estado.respostasSublista = {};
+      dados = {};
     }
-    return estado.respostasSublista;
+    if (typeof estado !== "undefined" && estado) {
+      estado.respostasSublista = dados;
+    }
+    return dados;
   }
 
-  function salvarRespostasSublista() {
+  function salvarRespostasSublista(dados) {
+    const alvo =
+      dados ||
+      (typeof estado !== "undefined" && estado && estado.respostasSublista) ||
+      {};
     try {
-      localStorage.setItem(
-        CHAVE_STORAGE_SUBLISTA,
-        JSON.stringify(estado.respostasSublista || {})
-      );
+      localStorage.setItem(CHAVE_STORAGE_SUBLISTA, JSON.stringify(alvo));
     } catch (e) {}
   }
 
@@ -2041,7 +2048,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   ];
 
   const ITENS_POR_ATALHO = {
-    "Açougue": {
+    "acougue": {
       "balcao bandeja": ITENS_BALCAO_BANDEJA,
       "balcao bandejas": ITENS_BALCAO_BANDEJA,
       "balcao atendimento": [
@@ -2085,6 +2092,22 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       ]
     }
   };
+
+  function obterMapaSetorAtual() {
+    let setorBruto =
+      (typeof estado !== "undefined" && estado && estado.setorAtual) || "";
+    if (!setorBruto) {
+      const card = document.querySelector('section[data-tela="ck-tarefa"]');
+      const match =
+        card && (card.textContent || "").match(/Setor em vistoria:\s*([^\n]+)/i);
+      if (match) setorBruto = match[1].trim();
+    }
+    const chaveSetor = normalizarChaveAtalho(setorBruto) || "acougue";
+    return {
+      chaveSetor: chaveSetor,
+      mapa: ITENS_POR_ATALHO[chaveSetor] || {}
+    };
+  }
 
   function obterOuCriarContainerSublista() {
     let box = document.getElementById("ckSublistaAtalho");
@@ -2144,15 +2167,14 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     const box = obterOuCriarContainerSublista();
     if (!box) return;
 
-    const setor = estado.setorAtual || "";
-    const mapaSetor = ITENS_POR_ATALHO[setor] || {};
+    const infoSetor = obterMapaSetorAtual();
+    const setor = infoSetor.chaveSetor;
+    const mapaSetor = infoSetor.mapa;
     const chaveAtalho = normalizarChaveAtalho(nomeAtalho);
-    const perguntas = mapaSetor[chaveAtalho];
-
-    if (!perguntas || !perguntas.length) {
-      limparSublistaAtalho();
-      return;
-    }
+    const perguntas = mapaSetor[chaveAtalho] || [
+      "Limpeza e organização",
+      "Abastecimento e padrão visual"
+    ];
 
     if (botaoClicado) {
       document
@@ -2164,8 +2186,10 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     }
 
     const respostas = carregarRespostasSublista();
-    const chaveEstado =
-      (estado.tipoChecklistSetor || "DIARIO") + "::" + setor + "::" + chaveAtalho;
+    const tipoChecklist =
+      (typeof estado !== "undefined" && estado && estado.tipoChecklistSetor) ||
+      "DIARIO";
+    const chaveEstado = tipoChecklist + "::" + setor + "::" + chaveAtalho;
 
     if (!respostas[chaveEstado]) {
       respostas[chaveEstado] = perguntas.map(function (texto) {
@@ -2180,7 +2204,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
           retornoSuperiorEm: ""
         };
       });
-      salvarRespostasSublista();
+      salvarRespostasSublista(respostas);
     }
 
     const lista = respostas[chaveEstado];
@@ -2221,7 +2245,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       btnOk.onclick = function () {
         item.ok = !item.ok;
         registrarDataHoraItem(item);
-        salvarRespostasSublista();
+        salvarRespostasSublista(respostas);
         renderizarSublistaAtalho(nomeAtalho);
       };
       linha.appendChild(btnOk);
@@ -2240,7 +2264,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         b.onclick = function () {
           item.conceito = item.conceito === op.valor ? "" : op.valor;
           registrarDataHoraItem(item);
-          salvarRespostasSublista();
+          salvarRespostasSublista(respostas);
           renderizarSublistaAtalho(nomeAtalho);
         };
         linha.appendChild(b);
@@ -2261,7 +2285,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       inputAval.oninput = function () {
         item.avaliacao = inputAval.value;
         registrarDataHoraItem(item);
-        salvarRespostasSublista();
+        salvarRespostasSublista(respostas);
         dataHoraEl.textContent = item.atualizadoEm
           ? "Avaliado em: " + item.atualizadoEm
           : "";
@@ -2278,7 +2302,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         criarBotaoFoto("Tirar foto", true, function (dataUrl) {
           item.foto = dataUrl;
           registrarDataHoraItem(item);
-          salvarRespostasSublista();
+          salvarRespostasSublista(respostas);
           renderizarSublistaAtalho(nomeAtalho);
         })
       );
@@ -2287,7 +2311,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         criarBotaoFoto("Galeria", false, function (dataUrl) {
           item.foto = dataUrl;
           registrarDataHoraItem(item);
-          salvarRespostasSublista();
+          salvarRespostasSublista(respostas);
           renderizarSublistaAtalho(nomeAtalho);
         })
       );
@@ -2308,7 +2332,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         remover.onclick = function () {
           item.foto = "";
           registrarDataHoraItem(item);
-          salvarRespostasSublista();
+          salvarRespostasSublista(respostas);
           renderizarSublistaAtalho(nomeAtalho);
         };
         prev.appendChild(remover);
@@ -2341,7 +2365,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       retornoInput.oninput = function () {
         item.retornoSuperior = retornoInput.value;
         registrarDataHoraRetorno(item);
-        salvarRespostasSublista();
+        salvarRespostasSublista(respostas);
         retornoDataEl.textContent = item.retornoSuperiorEm
           ? "Respondido em: " + item.retornoSuperiorEm
           : "";
@@ -2362,11 +2386,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
     if (btnAtalho) {
       const texto = (btnAtalho.textContent || "").trim();
-      const chave = normalizarChaveAtalho(texto);
-      const mapaSetor = ITENS_POR_ATALHO[estado.setorAtual || ""] || {};
-      if (mapaSetor[chave]) {
-        renderizarSublistaAtalho(texto, btnAtalho);
-      }
+      renderizarSublistaAtalho(texto, btnAtalho);
       return;
     }
 
