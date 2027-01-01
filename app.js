@@ -3246,5 +3246,178 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   );
 
   setTimeout(renderizarPainelRetornoAbas, 120);
+    const URL_FIREBASE_RTDB =
+    "https://" + "controle-validade-app-ba7ba-default-rtdb" + ".firebaseio.com";
+  const NO_SYNC_LOJA = "controle_validade_sync_v1";
+  let timerEnvioNuvem = null;
+  let sincronizandoAgora = false;
+
+  function urlNoNuvem() {
+    const base = String(URL_FIREBASE_RTDB || "").replace(/\/+$/, "");
+    if (!base) return "";
+    return base + "/" + NO_SYNC_LOJA + ".json";
+  }
+
+  function lerListaFinalizadosLocal() {
+    try {
+      const salvo = localStorage.getItem(CHAVE_STORAGE_FINALIZADOS);
+      const arr = salvo ? JSON.parse(salvo) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function mesclarRespostasPorHorario(localObj, remotoObj) {
+    const resultado = Object.assign({}, localObj || {});
+    Object.keys(remotoObj || {}).forEach(function (chave) {
+      const itensRemotos = Array.isArray(remotoObj[chave])
+        ? remotoObj[chave]
+        : [];
+      const itensLocais = Array.isArray(resultado[chave])
+        ? resultado[chave]
+        : [];
+      if (!itensLocais.length) {
+        resultado[chave] = itensRemotos;
+        return;
+      }
+      resultado[chave] = itensRemotos.map(function (rem, idx) {
+        const loc = itensLocais[idx];
+        if (!loc) return rem;
+        const mesclado = Object.assign({}, loc);
+        if (
+          rem.atualizadoEm &&
+          (!loc.atualizadoEm || rem.atualizadoEm > loc.atualizadoEm)
+        ) {
+          mesclado.conceito = rem.conceito || "";
+          mesclado.avaliacao = rem.avaliacao || "";
+          mesclado.foto = rem.foto || "";
+          mesclado.atualizadoEm = rem.atualizadoEm;
+        }
+        if (
+          rem.retornoSuperiorEm &&
+          (!loc.retornoSuperiorEm ||
+            rem.retornoSuperiorEm > loc.retornoSuperiorEm)
+        ) {
+          mesclado.retornoSuperior = rem.retornoSuperior || "";
+          mesclado.retornoSuperiorEm = rem.retornoSuperiorEm;
+        }
+        return mesclado;
+      });
+    });
+    return resultado;
+  }
+
+  function mesclarFinalizados(locais, remotos) {
+    const mapa = {};
+    (locais || []).concat(remotos || []).forEach(function (reg) {
+      if (!reg) return;
+      const id = (reg.chave || "") + "::" + (reg.finalizadoEm || "");
+      mapa[id] = reg;
+    });
+    return Object.values(mapa).sort(function (a, b) {
+      return String(b.finalizadoEm || "").localeCompare(
+        String(a.finalizadoEm || "")
+      );
+    });
+  }
+
+  function enviarTudoParaNuvem() {
+    const endpoint = urlNoNuvem();
+    if (!endpoint || sincronizandoAgora) return;
+    clearTimeout(timerEnvioNuvem);
+    timerEnvioNuvem = setTimeout(function () {
+      const payload = {
+        sublista: carregarRespostasSublista(),
+        finalizados: lerListaFinalizadosLocal(),
+        atualizadoEm: new Date().toISOString()
+      };
+      fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(function () {});
+    }, 350);
+  }
+
+  function puxarTudoDaNuvem() {
+    const endpoint = urlNoNuvem();
+    if (!endpoint || sincronizandoAgora) return;
+    sincronizandoAgora = true;
+    fetch(endpoint + "?t=" + Date.now())
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (remoto) {
+        if (!remoto || typeof remoto !== "object") return;
+        const localSub = carregarRespostasSublista();
+        const subMesclada = mesclarRespostasPorHorario(
+          localSub,
+          remoto.sublista || {}
+        );
+        const mudouSub =
+          JSON.stringify(subMesclada) !== JSON.stringify(localSub);
+        if (mudouSub) {
+          if (typeof estado !== "undefined" && estado) {
+            estado.respostasSublista = subMesclada;
+          }
+          try {
+            localStorage.setItem(
+              CHAVE_STORAGE_SUBLISTA,
+              JSON.stringify(subMesclada)
+            );
+          } catch (e) {}
+        }
+
+        const localFin = lerListaFinalizadosLocal();
+        const finMesclado = mesclarFinalizados(
+          localFin,
+          Array.isArray(remoto.finalizados) ? remoto.finalizados : []
+        );
+        const mudouFin =
+          JSON.stringify(finMesclado) !== JSON.stringify(localFin);
+        if (mudouFin) {
+          try {
+            localStorage.setItem(
+              CHAVE_STORAGE_FINALIZADOS,
+              JSON.stringify(finMesclado)
+            );
+          } catch (e) {}
+        }
+
+        if (mudouSub || mudouFin) {
+          const digitando =
+            document.activeElement &&
+            (document.activeElement.tagName === "TEXTAREA" ||
+              document.activeElement.tagName === "INPUT");
+          if (!digitando) {
+            renderizarPainelRetornoAbas();
+          }
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        sincronizandoAgora = false;
+      });
+  }
+
+  const salvarSublistaOriginal = salvarRespostasSublista;
+  salvarRespostasSublista = function (dados) {
+    salvarSublistaOriginal(dados);
+    enviarTudoParaNuvem();
+  };
+
+  const salvarFinalizadoOriginal = salvarChecklistFinalizado;
+  salvarChecklistFinalizado = function (registro) {
+    salvarFinalizadoOriginal(registro);
+    enviarTudoParaNuvem();
+  };
+
+  window.addEventListener("focus", puxarTudoDaNuvem);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) puxarTudoDaNuvem();
+  });
+  setTimeout(puxarTudoDaNuvem, 300);
+  setInterval(puxarTudoDaNuvem, 5000);
 
 })();
