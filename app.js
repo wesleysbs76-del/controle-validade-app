@@ -1664,239 +1664,717 @@ function abrirRelatorioAnotacoes() {
 preencherSelectsSetores();
 const jaViuIntro = localStorage.getItem(CHAVES.intro) === "sim";
 irParaTela(jaViuIntro ? "menu" : "onboarding");
-const CHAVE_STORAGE_SUBLISTA = "ck_sublista_atalho_v1";
+(function () {
+  const CHAVE_STORAGE_SUBLISTA = "ck_sublista_atalho_v2";
+  const ID_ESTILO_SUBLISTA = "ck-sublista-estilo-unico";
 
-function normalizarChaveAtalho(texto) {
-  return String(texto || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\bde\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+  function injetarEstiloSublista() {
+    if (document.getElementById(ID_ESTILO_SUBLISTA)) return;
+    const style = document.createElement("style");
+    style.id = ID_ESTILO_SUBLISTA;
+    style.textContent = `
+      section[data-tela="ck-tarefa"] .ck-oculto-temporario {
+        display: none !important;
+      }
 
-function carregarRespostasSublista() {
-  if (estado.respostasSublista) return estado.respostasSublista;
-  try {
-    const salvo = localStorage.getItem(CHAVE_STORAGE_SUBLISTA);
-    estado.respostasSublista = salvo ? JSON.parse(salvo) : {};
-  } catch (e) {
-    estado.respostasSublista = {};
+      section[data-tela="ck-tarefa"] button.ck-atalho-ativo {
+        background: #0f2942;
+        color: #ffffff;
+        border-color: #0f2942;
+      }
+
+      #ckSublistaAtalho {
+        margin-top: 14px;
+        padding: 12px 10px;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+      }
+
+      .ck-sublista-titulo {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+        text-align: center;
+        margin-bottom: 10px;
+      }
+
+      .ck-sublista-cabecalho,
+      .ck-sublista-linha {
+        display: grid;
+        grid-template-columns: minmax(105px, 1.35fr) repeat(4, 28px) minmax(88px, 1fr);
+        gap: 4px;
+        align-items: center;
+      }
+
+      .ck-sublista-cabecalho {
+        font-size: 11px;
+        font-weight: 700;
+        color: #0f172a;
+        text-align: center;
+        margin-bottom: 6px;
+      }
+
+      .ck-sublista-cabecalho span:first-child {
+        text-align: left;
+      }
+
+      .ck-sublista-item {
+        border-top: 1px solid #cbd5e1;
+        padding: 8px 0;
+      }
+
+      .ck-sublista-item:first-of-type {
+        border-top: none;
+      }
+
+      .ck-sublista-texto {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.25;
+        padding-right: 2px;
+      }
+
+      .ck-quad {
+        width: 26px;
+        height: 24px;
+        margin: 0 auto;
+        padding: 0;
+        border: 2.5px solid #0f172a;
+        border-radius: 5px;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 10px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .ck-quad.ativo-ok {
+        background: #16a34a;
+        border-color: #16a34a;
+        color: #ffffff;
+      }
+
+      .ck-quad.ativo-r {
+        background: #d97706;
+        border-color: #d97706;
+        color: #ffffff;
+      }
+
+      .ck-quad.ativo-b {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+
+      .ck-quad.ativo-e {
+        background: #0f766e;
+        border-color: #0f766e;
+        color: #ffffff;
+      }
+
+      .ck-aval-input {
+        width: 100%;
+        min-width: 0;
+        height: 26px;
+        padding: 2px 6px;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 11px;
+        box-sizing: border-box;
+      }
+
+      .ck-foto-barra {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+      }
+
+      .ck-foto-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border: 1px solid #94a3b8;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #0f2942;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .ck-foto-input {
+        display: none;
+      }
+
+      .ck-foto-preview {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .ck-foto-preview img {
+        width: 38px;
+        height: 38px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid #94a3b8;
+      }
+
+      .ck-foto-remover {
+        border: none;
+        border-radius: 5px;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 6px;
+        cursor: pointer;
+      }
+
+      .ck-data-hora {
+        margin-top: 4px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #475569;
+      }
+
+      .ck-retorno-box {
+        margin-top: 6px;
+        padding: 6px 8px;
+        background: #e2e8f0;
+        border-left: 3px solid #0f2942;
+        border-radius: 6px;
+      }
+
+      .ck-retorno-label {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        color: #0f2942;
+        margin-bottom: 4px;
+      }
+
+      .ck-retorno-input {
+        width: 100%;
+        min-height: 36px;
+        padding: 5px 7px;
+        border: 1px solid #94a3b8;
+        border-radius: 5px;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 11px;
+        font-family: inherit;
+        resize: vertical;
+        box-sizing: border-box;
+      }
+
+      .ck-retorno-data {
+        margin-top: 3px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #334155;
+      }
+    `;
+    document.head.appendChild(style);
   }
-  return estado.respostasSublista;
-}
 
-function salvarRespostasSublista() {
-  try {
-    localStorage.setItem(
-      CHAVE_STORAGE_SUBLISTA,
-      JSON.stringify(estado.respostasSublista || {})
-    );
-  } catch (e) {}
-}
+  function ocultarAreaAntigaTarefa() {
+    const secao = document.querySelector('section[data-tela="ck-tarefa"]');
+    if (!secao) return;
 
-const ITENS_BALCAO_BANDEJA = [
-  "Vidro e estrutura limpos, sem sangue acumulado",
-  "Bandejas abastecidas e bem alinhadas",
-  "Temperatura do balcão dentro da faixa",
-  "Validade e etiquetas das bandejas conferidas"
-];
-
-const ITENS_SALA_BANDEJA = [
-  "Mesas, pia, piso e ralos higienizados",
-  "Bandejas, filmes e etiquetas organizados",
-  "Lixeira com tampa e saco trocado"
-];
-
-const ITENS_DESOSSA = [
-  "Serra-fita, moedor e facas higienizados",
-  "Piso, paredes e ralos limpos",
-  "Equipe usando EPI completo (luva de aço, avental, bota e touca)"
-];
-
-const ITENS_ATENDIMENTO_BALCAO = [
-  "Equipe uniformizada e postura cordial",
-  "Agilidade no atendimento da fila",
-  "Embalagem e pesagem corretas"
-];
-
-const ITENS_CAMARA_FRIA = [
-  "Temperatura dentro do padrão",
-  "Porta vedando e fechando corretamente",
-  "Caixas fora do chão e organizadas por validade (PVPS)"
-];
-
-const ITENS_POR_ATALHO = {
-  "Açougue": {
-    "balcao bandeja": ITENS_BALCAO_BANDEJA,
-    "balcao bandejas": ITENS_BALCAO_BANDEJA,
-    "balcao atendimento": [
-      "Vidro, inox e tábuas higienizados",
-      "Cortes expostos com boa aparência e padrão",
-      "Balanças limpas e funcionando",
-      "Temperatura do balcão conferida"
-    ],
-    "sala manipulacao bandeja": ITENS_SALA_BANDEJA,
-    "sala manipulacao bandejas": ITENS_SALA_BANDEJA,
-    "sala dessosa": ITENS_DESOSSA,
-    "sala desossa": ITENS_DESOSSA,
-    "sala manipulacao artesanal": [
-      "Bancadas e utensílios higienizados",
-      "Temperos e insumos identificados e dentro da validade",
-      "Produtos artesanais etiquetados com data de fabricação e validade"
-    ],
-    "recebimento mercadorias": [
-      "Temperatura da carne conferida na chegada",
-      "Embalagens íntegras e sem odor alterado",
-      "Nota fiscal e peso conferidos"
-    ],
-    "atendimento balcao": ITENS_ATENDIMENTO_BALCAO,
-    "area atendimento balcao": ITENS_ATENDIMENTO_BALCAO,
-    "precos/cartazes": [
-      "Todos os cortes com preço visível",
-      "Cartazes de oferta atualizados e sem rasuras",
-      "Preço da etiqueta batendo com o sistema"
-    ],
-    "camera fria": ITENS_CAMARA_FRIA,
-    "camara fria": ITENS_CAMARA_FRIA,
-    "deposito": [
-      "Insumos e embalagens organizados fora do chão",
-      "Local limpo e sem sinais de pragas",
-      "Produtos organizados por data de vencimento"
-    ],
-    "vestiario": [
-      "Limpeza e organização geral do espaço",
-      "Armários fechados e sem alimentos guardados",
-      "Sabonete e papel toalha abastecidos"
-    ]
-  }
-};
-
-function limparSublistaAtalho() {
-  const box = document.getElementById("ckSublistaAtalho");
-  if (box) {
-    box.hidden = true;
-    box.innerHTML = "";
-  }
-  document
-    .querySelectorAll('section[data-tela="ck-tarefa"] button.ck-atalho-ativo')
-    .forEach(function (b) {
-      b.classList.remove("ck-atalho-ativo");
+    const titulos = secao.querySelectorAll(".ck-titulo-secao");
+    let tituloAlvo = null;
+    titulos.forEach(function (el) {
+      if ((el.textContent || "").toLowerCase().includes("o que precisa fazer")) {
+        tituloAlvo = el;
+      }
     });
-}
 
-function renderizarSublistaAtalho(nomeAtalho, botaoClicado) {
-  const box = document.getElementById("ckSublistaAtalho");
-  if (!box) return;
+    if (tituloAlvo) {
+      let atual = tituloAlvo;
+      while (atual) {
+        if (atual.id !== "ckSublistaAtalho") {
+          atual.classList.add("ck-oculto-temporario");
+        }
+        atual = atual.nextElementSibling;
+      }
+      return;
+    }
 
-  const setor = estado.setorAtual || "";
-  const mapaSetor = ITENS_POR_ATALHO[setor] || {};
-  const chaveAtalho = normalizarChaveAtalho(nomeAtalho);
-  const perguntas = mapaSetor[chaveAtalho];
-
-  if (!perguntas || !perguntas.length) {
-    limparSublistaAtalho();
-    return;
+    secao
+      .querySelectorAll(
+        'button[onclick*="adicionarTarefaSetor"],' +
+          'button[onclick*="concluirSetorAtual"],' +
+          'button[onclick*="terminarVistoriaDepois"]'
+      )
+      .forEach(function (btn) {
+        btn.classList.add("ck-oculto-temporario");
+      });
   }
 
-  if (botaoClicado) {
+  function normalizarChaveAtalho(texto) {
+    return String(texto || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\bde\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function formatarDataHoraAgora() {
+    const agora = new Date();
+    const data = agora.toLocaleDateString("pt-BR");
+    const hora = agora.toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    return data + " às " + hora;
+  }
+
+  function registrarDataHoraItem(item) {
+    const temConteudo = Boolean(
+      item.ok ||
+        item.conceito ||
+        String(item.avaliacao || "").trim() ||
+        item.foto
+    );
+    item.atualizadoEm = temConteudo ? formatarDataHoraAgora() : "";
+  }
+
+  function registrarDataHoraRetorno(item) {
+    const temRetorno = Boolean(String(item.retornoSuperior || "").trim());
+    item.retornoSuperiorEm = temRetorno ? formatarDataHoraAgora() : "";
+  }
+
+  function carregarRespostasSublista() {
+    if (estado.respostasSublista) return estado.respostasSublista;
+    try {
+      const salvo = localStorage.getItem(CHAVE_STORAGE_SUBLISTA);
+      estado.respostasSublista = salvo ? JSON.parse(salvo) : {};
+    } catch (e) {
+      estado.respostasSublista = {};
+    }
+    return estado.respostasSublista;
+  }
+
+  function salvarRespostasSublista() {
+    try {
+      localStorage.setItem(
+        CHAVE_STORAGE_SUBLISTA,
+        JSON.stringify(estado.respostasSublista || {})
+      );
+    } catch (e) {}
+  }
+
+  function reduzirImagemParaDataUrl(arquivo, callback) {
+    const leitor = new FileReader();
+    leitor.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const maxLado = 720;
+        let largura = img.width;
+        let altura = img.height;
+        if (largura > maxLado || altura > maxLado) {
+          if (largura >= altura) {
+            altura = Math.round((altura * maxLado) / largura);
+            largura = maxLado;
+          } else {
+            largura = Math.round((largura * maxLado) / altura);
+            altura = maxLado;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = largura;
+        canvas.height = altura;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, largura, altura);
+        callback(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = function () {
+        callback(String(ev.target.result || ""));
+      };
+      img.src = String(ev.target.result || "");
+    };
+    leitor.readAsDataURL(arquivo);
+  }
+
+  const ITENS_BALCAO_BANDEJA = [
+    "Limpeza e organização",
+    "Abastecimento bandejas",
+    "Temperatura do balcão dentro da faixa",
+    "Validade e etiquetas das bandejas conferidas"
+  ];
+
+  const ITENS_SALA_BANDEJA = [
+    "Mesas, pia, piso e ralos higienizados",
+    "Bandejas, filmes e etiquetas organizados",
+    "Lixeira com tampa e saco trocado"
+  ];
+
+  const ITENS_DESOSSA = [
+    "Serra-fita, moedor e facas higienizados",
+    "Piso, paredes e ralos limpos",
+    "Equipe usando EPI completo (luva de aço, avental, bota e touca)"
+  ];
+
+  const ITENS_ATENDIMENTO_BALCAO = [
+    "Equipe uniformizada e postura cordial",
+    "Agilidade no atendimento da fila",
+    "Embalagem e pesagem corretas"
+  ];
+
+  const ITENS_CAMARA_FRIA = [
+    "Temperatura dentro do padrão",
+    "Porta vedando e fechando corretamente",
+    "Caixas fora do chão e organizadas por validade (PVPS)"
+  ];
+
+  const ITENS_POR_ATALHO = {
+    "Açougue": {
+      "balcao bandeja": ITENS_BALCAO_BANDEJA,
+      "balcao bandejas": ITENS_BALCAO_BANDEJA,
+      "balcao atendimento": [
+        "Vidro, inox e tábuas higienizados",
+        "Cortes expostos com boa aparência e padrão",
+        "Balanças limpas e funcionando",
+        "Temperatura do balcão conferida"
+      ],
+      "sala manipulacao bandeja": ITENS_SALA_BANDEJA,
+      "sala manipulacao bandejas": ITENS_SALA_BANDEJA,
+      "sala dessosa": ITENS_DESOSSA,
+      "sala desossa": ITENS_DESOSSA,
+      "sala manipulacao artesanal": [
+        "Bancadas e utensílios higienizados",
+        "Temperos e insumos identificados e dentro da validade",
+        "Produtos artesanais etiquetados com data de fabricação e validade"
+      ],
+      "recebimento mercadorias": [
+        "Temperatura da carne conferida na chegada",
+        "Embalagens íntegras e sem odor alterado",
+        "Nota fiscal e peso conferidos"
+      ],
+      "atendimento balcao": ITENS_ATENDIMENTO_BALCAO,
+      "area atendimento balcao": ITENS_ATENDIMENTO_BALCAO,
+      "precos/cartazes": [
+        "Todos os cortes com preço visível",
+        "Cartazes de oferta atualizados e sem rasuras",
+        "Preço da etiqueta batendo com o sistema"
+      ],
+      "camera fria": ITENS_CAMARA_FRIA,
+      "camara fria": ITENS_CAMARA_FRIA,
+      "deposito": [
+        "Insumos e embalagens organizados fora do chão",
+        "Local limpo e sem sinais de pragas",
+        "Produtos organizados por data de vencimento"
+      ],
+      "vestiario": [
+        "Limpeza e organização geral do espaço",
+        "Armários fechados e sem alimentos guardados",
+        "Sabonete e papel toalha abastecidos"
+      ]
+    }
+  };
+
+  function obterOuCriarContainerSublista() {
+    let box = document.getElementById("ckSublistaAtalho");
+    if (!box) {
+      const grade = document.getElementById("gridAtalhosRapidos");
+      if (grade && grade.parentNode) {
+        box = document.createElement("div");
+        box.id = "ckSublistaAtalho";
+        box.hidden = true;
+        grade.insertAdjacentElement("afterend", box);
+      }
+    }
+    return box;
+  }
+
+  function limparSublistaAtalho() {
+    const box = document.getElementById("ckSublistaAtalho");
+    if (box) {
+      box.hidden = true;
+      box.innerHTML = "";
+    }
     document
       .querySelectorAll('section[data-tela="ck-tarefa"] button.ck-atalho-ativo')
       .forEach(function (b) {
         b.classList.remove("ck-atalho-ativo");
       });
-    botaoClicado.classList.add("ck-atalho-ativo");
   }
 
-  const respostas = carregarRespostasSublista();
-  const chaveEstado =
-    (estado.tipoChecklistSetor || "DIARIO") + "::" + setor + "::" + chaveAtalho;
+  function criarBotaoFoto(rotulo, usarCamera, aoSelecionar) {
+    const label = document.createElement("label");
+    label.className = "ck-foto-btn";
+    label.textContent = rotulo;
 
-  if (!respostas[chaveEstado]) {
-    respostas[chaveEstado] = perguntas.map(function (texto) {
-      return { texto: texto, status: "", obs: "" };
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    if (usarCamera) {
+      input.setAttribute("capture", "environment");
+    }
+    input.className = "ck-foto-input";
+    input.onchange = function () {
+      const arquivo = input.files && input.files[0];
+      if (!arquivo) return;
+      reduzirImagemParaDataUrl(arquivo, function (dataUrl) {
+        aoSelecionar(dataUrl);
+      });
+      input.value = "";
+    };
+
+    label.appendChild(input);
+    return label;
+  }
+
+  function renderizarSublistaAtalho(nomeAtalho, botaoClicado) {
+    injetarEstiloSublista();
+    ocultarAreaAntigaTarefa();
+    const box = obterOuCriarContainerSublista();
+    if (!box) return;
+
+    const setor = estado.setorAtual || "";
+    const mapaSetor = ITENS_POR_ATALHO[setor] || {};
+    const chaveAtalho = normalizarChaveAtalho(nomeAtalho);
+    const perguntas = mapaSetor[chaveAtalho];
+
+    if (!perguntas || !perguntas.length) {
+      limparSublistaAtalho();
+      return;
+    }
+
+    if (botaoClicado) {
+      document
+        .querySelectorAll('section[data-tela="ck-tarefa"] button.ck-atalho-ativo')
+        .forEach(function (b) {
+          b.classList.remove("ck-atalho-ativo");
+        });
+      botaoClicado.classList.add("ck-atalho-ativo");
+    }
+
+    const respostas = carregarRespostasSublista();
+    const chaveEstado =
+      (estado.tipoChecklistSetor || "DIARIO") + "::" + setor + "::" + chaveAtalho;
+
+    if (!respostas[chaveEstado]) {
+      respostas[chaveEstado] = perguntas.map(function (texto) {
+        return {
+          texto: texto,
+          ok: false,
+          conceito: "",
+          avaliacao: "",
+          foto: "",
+          atualizadoEm: "",
+          retornoSuperior: "",
+          retornoSuperiorEm: ""
+        };
+      });
+      salvarRespostasSublista();
+    }
+
+    const lista = respostas[chaveEstado];
+    box.hidden = false;
+    box.innerHTML = "";
+
+    const titulo = document.createElement("div");
+    titulo.className = "ck-sublista-titulo";
+    titulo.textContent = "Checklist " + nomeAtalho;
+    box.appendChild(titulo);
+
+    const cabecalho = document.createElement("div");
+    cabecalho.className = "ck-sublista-cabecalho";
+    ["", "OK", "R", "B", "E", "Avaliação"].forEach(function (col) {
+      const span = document.createElement("span");
+      span.textContent = col;
+      cabecalho.appendChild(span);
     });
-    salvarRespostasSublista();
-  }
+    box.appendChild(cabecalho);
 
-  const lista = respostas[chaveEstado];
-  box.hidden = false;
-  box.innerHTML = "";
+    lista.forEach(function (item, idx) {
+      const bloco = document.createElement("div");
+      bloco.className = "ck-sublista-item";
 
-  const titulo = document.createElement("div");
-  titulo.className = "ck-sublista-titulo";
-  titulo.textContent = "Checklist: " + nomeAtalho;
-  box.appendChild(titulo);
+      const linha = document.createElement("div");
+      linha.className = "ck-sublista-linha";
 
-  lista.forEach(function (item) {
-    const linha = document.createElement("div");
-    linha.className = "ck-sublista-item";
+      const txt = document.createElement("div");
+      txt.className = "ck-sublista-texto";
+      txt.textContent = idx + 1 + " - " + item.texto;
+      linha.appendChild(txt);
 
-    const txt = document.createElement("div");
-    txt.className = "ck-sublista-texto";
-    txt.textContent = item.texto;
-    linha.appendChild(txt);
-
-    const botoes = document.createElement("div");
-    botoes.className = "ck-sublista-botoes";
-
-    [
-      { valor: "OK", rotulo: "OK", classe: "ativo-ok" },
-      { valor: "NAO_OK", rotulo: "Não OK", classe: "ativo-nao-ok" },
-      { valor: "NA", rotulo: "N/A", classe: "ativo-na" }
-    ].forEach(function (op) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ck-sub-btn" + (item.status === op.valor ? " " + op.classe : "");
-      b.textContent = op.rotulo;
-      b.onclick = function () {
-        item.status = op.valor;
-        if (op.valor !== "NAO_OK") item.obs = "";
+      const btnOk = document.createElement("button");
+      btnOk.type = "button";
+      btnOk.title = "OK";
+      btnOk.className = "ck-quad" + (item.ok ? " ativo-ok" : "");
+      btnOk.textContent = item.ok ? "✓" : "";
+      btnOk.onclick = function () {
+        item.ok = !item.ok;
+        registrarDataHoraItem(item);
         salvarRespostasSublista();
         renderizarSublistaAtalho(nomeAtalho);
       };
-      botoes.appendChild(b);
-    });
+      linha.appendChild(btnOk);
 
-    linha.appendChild(botoes);
+      [
+        { valor: "R", dica: "Regular", classe: "ativo-r" },
+        { valor: "B", dica: "Bom", classe: "ativo-b" },
+        { valor: "E", dica: "Excelente", classe: "ativo-e" }
+      ].forEach(function (op) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.title = op.dica;
+        const ativo = item.conceito === op.valor;
+        b.className = "ck-quad" + (ativo ? " " + op.classe : "");
+        b.textContent = ativo ? op.valor : "";
+        b.onclick = function () {
+          item.conceito = item.conceito === op.valor ? "" : op.valor;
+          registrarDataHoraItem(item);
+          salvarRespostasSublista();
+          renderizarSublistaAtalho(nomeAtalho);
+        };
+        linha.appendChild(b);
+      });
 
-    if (item.status === "NAO_OK") {
-      const obs = document.createElement("textarea");
-      obs.className = "input-padrao ck-sub-obs";
-      obs.rows = 2;
-      obs.placeholder = "Observação do problema encontrado...";
-      obs.value = item.obs || "";
-      obs.oninput = function () {
-        item.obs = obs.value;
+      const dataHoraEl = document.createElement("div");
+      dataHoraEl.className = "ck-data-hora";
+      dataHoraEl.textContent = item.atualizadoEm
+        ? "Avaliado em: " + item.atualizadoEm
+        : "";
+      dataHoraEl.hidden = !item.atualizadoEm;
+
+      const inputAval = document.createElement("input");
+      inputAval.type = "text";
+      inputAval.className = "ck-aval-input";
+      inputAval.placeholder = "Observação...";
+      inputAval.value = item.avaliacao || "";
+      inputAval.oninput = function () {
+        item.avaliacao = inputAval.value;
+        registrarDataHoraItem(item);
         salvarRespostasSublista();
+        dataHoraEl.textContent = item.atualizadoEm
+          ? "Avaliado em: " + item.atualizadoEm
+          : "";
+        dataHoraEl.hidden = !item.atualizadoEm;
       };
-      linha.appendChild(obs);
+      linha.appendChild(inputAval);
+
+      bloco.appendChild(linha);
+
+      const barraFoto = document.createElement("div");
+      barraFoto.className = "ck-foto-barra";
+
+      barraFoto.appendChild(
+        criarBotaoFoto("Tirar foto", true, function (dataUrl) {
+          item.foto = dataUrl;
+          registrarDataHoraItem(item);
+          salvarRespostasSublista();
+          renderizarSublistaAtalho(nomeAtalho);
+        })
+      );
+
+      barraFoto.appendChild(
+        criarBotaoFoto("Galeria", false, function (dataUrl) {
+          item.foto = dataUrl;
+          registrarDataHoraItem(item);
+          salvarRespostasSublista();
+          renderizarSublistaAtalho(nomeAtalho);
+        })
+      );
+
+      if (item.foto) {
+        const prev = document.createElement("div");
+        prev.className = "ck-foto-preview";
+
+        const img = document.createElement("img");
+        img.src = item.foto;
+        img.alt = "Foto do item " + (idx + 1);
+        prev.appendChild(img);
+
+        const remover = document.createElement("button");
+        remover.type = "button";
+        remover.className = "ck-foto-remover";
+        remover.textContent = "Remover";
+        remover.onclick = function () {
+          item.foto = "";
+          registrarDataHoraItem(item);
+          salvarRespostasSublista();
+          renderizarSublistaAtalho(nomeAtalho);
+        };
+        prev.appendChild(remover);
+
+        barraFoto.appendChild(prev);
+      }
+
+      bloco.appendChild(barraFoto);
+      bloco.appendChild(dataHoraEl);
+
+      const retornoBox = document.createElement("div");
+      retornoBox.className = "ck-retorno-box";
+
+      const retornoLabel = document.createElement("label");
+      retornoLabel.className = "ck-retorno-label";
+      retornoLabel.textContent = "Retorno do superior (opcional)";
+      retornoBox.appendChild(retornoLabel);
+
+      const retornoDataEl = document.createElement("div");
+      retornoDataEl.className = "ck-retorno-data";
+      retornoDataEl.textContent = item.retornoSuperiorEm
+        ? "Respondido em: " + item.retornoSuperiorEm
+        : "";
+      retornoDataEl.hidden = !item.retornoSuperiorEm;
+
+      const retornoInput = document.createElement("textarea");
+      retornoInput.className = "ck-retorno-input";
+      retornoInput.placeholder = "Resposta ou orientação do superior...";
+      retornoInput.value = item.retornoSuperior || "";
+      retornoInput.oninput = function () {
+        item.retornoSuperior = retornoInput.value;
+        registrarDataHoraRetorno(item);
+        salvarRespostasSublista();
+        retornoDataEl.textContent = item.retornoSuperiorEm
+          ? "Respondido em: " + item.retornoSuperiorEm
+          : "";
+        retornoDataEl.hidden = !item.retornoSuperiorEm;
+      };
+      retornoBox.appendChild(retornoInput);
+      retornoBox.appendChild(retornoDataEl);
+
+      bloco.appendChild(retornoBox);
+      box.appendChild(bloco);
+    });
+  }
+
+  injetarEstiloSublista();
+  ocultarAreaAntigaTarefa();
+
+  document.addEventListener("click", function (ev) {
+    const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
+    if (btnAtalho) {
+      const texto = (btnAtalho.textContent || "").trim();
+      const chave = normalizarChaveAtalho(texto);
+      const mapaSetor = ITENS_POR_ATALHO[estado.setorAtual || ""] || {};
+      if (mapaSetor[chave]) {
+        renderizarSublistaAtalho(texto, btnAtalho);
+      }
+      return;
     }
 
-    box.appendChild(linha);
+    const voltar = ev.target.closest(
+      'section[data-tela="ck-tarefa"] button.btn-voltar'
+    );
+    if (voltar) {
+      limparSublistaAtalho();
+    }
   });
-}
-
-document.addEventListener("click", function (ev) {
-  const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
-  if (btnAtalho) {
-    const texto = (btnAtalho.textContent || "").trim();
-    const chave = normalizarChaveAtalho(texto);
-    const mapaSetor = ITENS_POR_ATALHO[estado.setorAtual || ""] || {};
-    if (mapaSetor[chave]) {
-      renderizarSublistaAtalho(texto, btnAtalho);
-    }
-    return;
-  }
-
-  const acao = ev.target.closest(
-    'section[data-tela="ck-tarefa"] button.btn-voltar,' +
-      'section[data-tela="ck-tarefa"] button[onclick*="adicionarTarefaSetor"],' +
-      'section[data-tela="ck-tarefa"] button[onclick*="concluirSetorAtual"],' +
-      'section[data-tela="ck-tarefa"] button[onclick*="terminarVistoriaDepois"]'
-  );
-  if (acao) {
-    limparSublistaAtalho();
-  }
-});
+})();
