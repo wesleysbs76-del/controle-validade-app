@@ -1702,26 +1702,6 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         margin-bottom: 10px;
       }
 
-      .ck-sublista-cabecalho,
-      .ck-sublista-linha {
-        display: grid;
-        grid-template-columns: minmax(130px, 1fr) repeat(4, 30px);
-        gap: 5px;
-        align-items: center;
-      }
-
-      .ck-sublista-cabecalho {
-        font-size: 11px;
-        font-weight: 700;
-        color: #0f172a;
-        text-align: center;
-        margin-bottom: 6px;
-      }
-
-      .ck-sublista-cabecalho span:first-child {
-        text-align: left;
-      }
-
       .ck-sublista-item {
         border-top: 1px solid #cbd5e1;
         padding: 10px 0;
@@ -1731,12 +1711,49 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         border-top: none;
       }
 
+      .ck-sublista-topo {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
       .ck-sublista-texto {
+        flex: 1 1 135px;
         font-size: 12px;
         font-weight: 700;
         color: #0f172a;
         line-height: 1.3;
-        padding-right: 4px;
+      }
+
+      .ck-conceitos-area {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .ck-conceitos-grupo {
+        display: grid;
+        grid-template-columns: repeat(3, 44px);
+        gap: 4px;
+        text-align: center;
+      }
+
+      .ck-conceito-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+
+      .ck-conceito-rotulo {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1;
+        white-space: nowrap;
       }
 
       .ck-quad {
@@ -1756,12 +1773,6 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         cursor: pointer;
       }
 
-      .ck-quad.ativo-ok {
-        background: #16a34a;
-        border-color: #16a34a;
-        color: #ffffff;
-      }
-
       .ck-quad.ativo-r {
         background: #d97706;
         border-color: #d97706;
@@ -1774,10 +1785,43 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         color: #ffffff;
       }
 
-      .ck-quad.ativo-e {
+      .ck-quad.ativo-o {
         background: #0f766e;
         border-color: #0f766e;
         color: #ffffff;
+      }
+
+      .ck-selo-verificado {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 26px;
+        padding: 0 8px 0 4px;
+        border-radius: 6px;
+        background: #16a34a;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+      }
+
+      .ck-selo-verificado[hidden] {
+        display: none !important;
+      }
+
+      .ck-selo-icone {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #16a34a;
+        border: 1.5px solid #ffffff;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 900;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
 
       .ck-obs-box,
@@ -1926,6 +1970,20 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       .trim();
   }
 
+  function normalizarConceitoItem(item) {
+    if (item.conceito === "E") {
+      item.conceito = "O";
+    }
+    return item.conceito || "";
+  }
+
+  function descreverConceito(valor) {
+    if (valor === "R") return "Regular";
+    if (valor === "B") return "Bom";
+    if (valor === "O" || valor === "E") return "Ótimo";
+    return "";
+  }
+
   function usuarioPodeEditarRetornoSupervisor() {
     if (typeof estado !== "undefined" && estado) {
       const perfil = normalizarChaveAtalho(
@@ -1962,7 +2020,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       if (sessionStorage.getItem(CHAVE_MODO_RETORNO) === "1") return true;
     } catch (e) {}
     const secaoVisivel = document.querySelector(
-      'section[data-tela]:not([hidden])'
+      "section[data-tela]:not([hidden])"
     );
     const nomeTela = normalizarChaveAtalho(
       (secaoVisivel && secaoVisivel.getAttribute("data-tela")) || ""
@@ -2011,11 +2069,9 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   }
 
   function registrarDataHoraItem(item) {
+    const conceito = normalizarConceitoItem(item);
     const temConteudo = Boolean(
-      item.ok ||
-        item.conceito ||
-        String(item.avaliacao || "").trim() ||
-        item.foto
+      conceito || String(item.avaliacao || "").trim() || item.foto
     );
     item.atualizadoEm = temConteudo ? formatarDataHoraAgora() : "";
   }
@@ -2074,9 +2130,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     }
     const linhasHtml = listaItens
       .map(function (it, i) {
-        const nota = [it.ok ? "OK" : "", it.conceito || ""]
-          .filter(Boolean)
-          .join(" / ");
+        const nota = descreverConceito(normalizarConceitoItem(it));
         const fotoHtml = it.foto
           ? '<div><img src="' +
             it.foto +
@@ -2089,7 +2143,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
           " - " +
           it.texto +
           "</strong>" +
-          (nota ? " [" + nota + "]" : "") +
+          (nota ? " [" + nota + " - VERIFICADO]" : "") +
           (it.avaliacao
             ? "<div>Observação do encarregado: " + it.avaliacao + "</div>"
             : "") +
@@ -2195,7 +2249,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   ];
 
   const ITENS_POR_ATALHO = {
-    "acougue": {
+    acougue: {
       "balcao bandeja": ITENS_BALCAO_BANDEJA,
       "balcao bandejas": ITENS_BALCAO_BANDEJA,
       "balcao atendimento": [
@@ -2227,12 +2281,12 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       ],
       "camera fria": ITENS_CAMARA_FRIA,
       "camara fria": ITENS_CAMARA_FRIA,
-      "deposito": [
+      deposito: [
         "Insumos e embalagens organizados fora do chão",
         "Local limpo e sem sinais de pragas",
         "Produtos organizados por data de vencimento"
       ],
-      "vestiario": [
+      vestiario: [
         "Limpeza e organização geral do espaço",
         "Armários fechados e sem alimentos guardados",
         "Sabonete e papel toalha abastecidos"
@@ -2345,7 +2399,6 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       respostas[chaveEstado] = perguntas.map(function (texto) {
         return {
           texto: texto,
-          ok: false,
           conceito: "",
           avaliacao: "",
           foto: "",
@@ -2370,61 +2423,74 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     titulo.textContent = "Checklist " + nomeAtalho;
     box.appendChild(titulo);
 
-    const cabecalho = document.createElement("div");
-    cabecalho.className = "ck-sublista-cabecalho";
-    ["", "OK", "R", "B", "E"].forEach(function (col) {
-      const span = document.createElement("span");
-      span.textContent = col;
-      cabecalho.appendChild(span);
-    });
-    box.appendChild(cabecalho);
-
     lista.forEach(function (item, idx) {
+      const conceitoAtual = normalizarConceitoItem(item);
+
       const bloco = document.createElement("div");
       bloco.className = "ck-sublista-item";
 
-      const linha = document.createElement("div");
-      linha.className = "ck-sublista-linha";
+      const topo = document.createElement("div");
+      topo.className = "ck-sublista-topo";
 
       const txt = document.createElement("div");
       txt.className = "ck-sublista-texto";
       txt.textContent = idx + 1 + " - " + item.texto;
-      linha.appendChild(txt);
+      topo.appendChild(txt);
 
-      const btnOk = document.createElement("button");
-      btnOk.type = "button";
-      btnOk.title = "OK";
-      btnOk.className = "ck-quad" + (item.ok ? " ativo-ok" : "");
-      btnOk.textContent = item.ok ? "✓" : "";
-      btnOk.onclick = function () {
-        item.ok = !item.ok;
-        registrarDataHoraItem(item);
-        salvarRespostasSublista(respostas);
-        renderizarSublistaAtalho(nomeAtalho);
-      };
-      linha.appendChild(btnOk);
+      const areaConceitos = document.createElement("div");
+      areaConceitos.className = "ck-conceitos-area";
+
+      const grupo = document.createElement("div");
+      grupo.className = "ck-conceitos-grupo";
 
       [
-        { valor: "R", dica: "Regular", classe: "ativo-r" },
-        { valor: "B", dica: "Bom", classe: "ativo-b" },
-        { valor: "E", dica: "Excelente", classe: "ativo-e" }
+        { valor: "R", rotulo: "Regular", classe: "ativo-r" },
+        { valor: "B", rotulo: "Bom", classe: "ativo-b" },
+        { valor: "O", rotulo: "Ótimo", classe: "ativo-o" }
       ].forEach(function (op) {
+        const col = document.createElement("div");
+        col.className = "ck-conceito-col";
+
+        const lbl = document.createElement("span");
+        lbl.className = "ck-conceito-rotulo";
+        lbl.textContent = op.rotulo;
+        col.appendChild(lbl);
+
         const b = document.createElement("button");
         b.type = "button";
-        b.title = op.dica;
-        const ativo = item.conceito === op.valor;
+        b.title = op.rotulo;
+        const ativo = conceitoAtual === op.valor;
         b.className = "ck-quad" + (ativo ? " " + op.classe : "");
         b.textContent = ativo ? op.valor : "";
         b.onclick = function () {
-          item.conceito = item.conceito === op.valor ? "" : op.valor;
+          item.conceito = conceitoAtual === op.valor ? "" : op.valor;
           registrarDataHoraItem(item);
           salvarRespostasSublista(respostas);
           renderizarSublistaAtalho(nomeAtalho);
         };
-        linha.appendChild(b);
+        col.appendChild(b);
+
+        grupo.appendChild(col);
       });
 
-      bloco.appendChild(linha);
+      areaConceitos.appendChild(grupo);
+
+      const selo = document.createElement("span");
+      selo.className = "ck-selo-verificado";
+      selo.hidden = !conceitoAtual;
+
+      const seloIcone = document.createElement("span");
+      seloIcone.className = "ck-selo-icone";
+      seloIcone.textContent = "✓";
+      selo.appendChild(seloIcone);
+
+      const seloTexto = document.createElement("span");
+      seloTexto.textContent = "VERIFICADO";
+      selo.appendChild(seloTexto);
+
+      areaConceitos.appendChild(selo);
+      topo.appendChild(areaConceitos);
+      bloco.appendChild(topo);
 
       const dataHoraEl = document.createElement("div");
       dataHoraEl.className = "ck-data-hora";
