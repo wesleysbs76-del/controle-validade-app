@@ -2122,7 +2122,7 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
     } catch (e) {}
   }
 
-    function gerarPdfECompartilhar(nomeAtalho, setor, listaItens) {
+      function gerarPdfECompartilhar(nomeAtalho, setor, listaItens) {
     const janela = window.open("", "_blank");
     if (!janela) {
       window.print();
@@ -2132,36 +2132,36 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
       .map(function (it, i) {
         const nota = descreverConceito(normalizarConceitoItem(it));
         const fotoHtml = it.foto
-          ? '<div style="margin-top:8px;"><img src="' +
+          ? '<div style="margin-top:10px;"><img src="' +
             it.foto +
-            '" style="max-width:240px;max-height:180px;border-radius:8px;border:1px solid #94a3b8;"></div>'
+            '" style="max-width:280px;max-height:210px;border-radius:8px;border:1px solid #94a3b8;"></div>'
           : "";
         return (
-          '<div style="border-bottom:1.5px solid #cbd5e1;padding:14px 0;page-break-inside:avoid;">' +
-          '<div style="font-size:17px;font-weight:700;color:#0f172a;line-height:1.35;">' +
+          '<div style="border-bottom:1.5px solid #cbd5e1;padding:16px 0;page-break-inside:avoid;">' +
+          '<div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1.35;">' +
           (i + 1) +
           " - " +
           it.texto +
           (nota ? " [" + nota + " - VERIFICADO]" : "") +
           "</div>" +
           (it.avaliacao
-            ? '<div style="font-size:15px;color:#1e293b;margin-top:6px;line-height:1.4;"><strong>Observação do encarregado:</strong> ' +
+            ? '<div style="font-size:18px;color:#1e293b;margin-top:8px;line-height:1.45;"><strong>Observação do encarregado:</strong> ' +
               it.avaliacao +
               "</div>"
             : "") +
           fotoHtml +
           (it.atualizadoEm
-            ? '<div style="font-size:13px;color:#475569;margin-top:6px;">Avaliado em: ' +
+            ? '<div style="font-size:15px;color:#475569;margin-top:8px;">Avaliado em: ' +
               it.atualizadoEm +
               "</div>"
             : "") +
           (it.retornoSuperior
-            ? '<div style="font-size:15px;color:#0f2942;margin-top:8px;line-height:1.4;"><strong>Retorno do supervisor:</strong> ' +
+            ? '<div style="font-size:18px;color:#0f2942;margin-top:10px;line-height:1.45;"><strong>Retorno do supervisor:</strong> ' +
               it.retornoSuperior +
               "</div>"
             : "") +
           (it.retornoSuperiorEm
-            ? '<div style="font-size:13px;color:#475569;margin-top:4px;">Respondido em: ' +
+            ? '<div style="font-size:15px;color:#475569;margin-top:6px;">Respondido em: ' +
               it.retornoSuperiorEm +
               "</div>"
             : "") +
@@ -2175,8 +2175,8 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
         "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
         "<title>Checklist " +
         nomeAtalho +
-        "</title></head><body style='font-family:Arial,sans-serif;padding:22px;font-size:15px;color:#0f172a;'>" +
-        "<h2 style='font-size:24px;margin:0 0 14px;color:#0f2942;'>Checklist " +
+        "</title></head><body style='font-family:Arial,sans-serif;padding:24px;font-size:18px;color:#0f172a;'>" +
+        "<h2 style='font-size:28px;margin:0 0 16px;color:#0f2942;'>Checklist " +
         nomeAtalho +
         " (" +
         setor.toUpperCase() +
@@ -3422,24 +3422,24 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   });
   setTimeout(puxarTudoDaNuvem, 300);
   setInterval(puxarTudoDaNuvem, 5000);
-  (function aumentarLetrasRetornoESublista() {
+    (function aumentarLetrasRetornoESublista() {
     const id = "ck-letras-maiores-v1";
     const antigo = document.getElementById(id);
     if (antigo) antigo.remove();
     const s = document.createElement("style");
     s.id = id;
     s.textContent = `
-      .ck-sublista-titulo { font-size: 19px !important; }
-      .ck-ret-atalho-titulo { font-size: 16px !important; }
-      .ck-sublista-texto { font-size: 16px !important; line-height: 1.35 !important; }
+      .ck-sublista-titulo { font-size: 22px !important; }
+      .ck-ret-atalho-titulo { font-size: 19px !important; }
+      .ck-sublista-texto { font-size: 18px !important; line-height: 1.4 !important; }
       .ck-data-hora,
-      .ck-retorno-data { font-size: 13.5px !important; color: #334155 !important; }
+      .ck-retorno-data { font-size: 15px !important; color: #334155 !important; }
       .ck-obs-label,
-      .ck-retorno-label { font-size: 13px !important; }
+      .ck-retorno-label { font-size: 15px !important; }
       .ck-obs-input,
-      .ck-retorno-input { font-size: 15px !important; min-height: 54px !important; }
-      .ck-foto-preview img { width: 72px !important; height: 72px !important; }
-      .ck-btn-pdf { font-size: 15px !important; padding: 12px 10px !important; }
+      .ck-retorno-input { font-size: 17px !important; min-height: 60px !important; }
+      .ck-foto-preview img { width: 84px !important; height: 84px !important; }
+      .ck-btn-pdf { font-size: 17px !important; padding: 13px 12px !important; }
     `;
     document.head.appendChild(s);
   })();
