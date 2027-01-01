@@ -2385,19 +2385,30 @@ irParaTela(jaViuIntro ? "menu" : "onboarding");
   injetarEstiloSublista();
   ocultarAreaAntigaTarefa();
 
-  document.addEventListener("click", function (ev) {
-    const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
-    if (btnAtalho) {
-      const texto = (btnAtalho.textContent || "").trim();
-      renderizarSublistaAtalho(texto, btnAtalho);
-      return;
-    }
+    document.addEventListener(
+    "click",
+    function (ev) {
+      const btnAtalho = ev.target.closest("#gridAtalhosRapidos button");
+      if (btnAtalho) {
+        const texto = (btnAtalho.textContent || "").trim();
+        setTimeout(function () {
+          const botoes = document.querySelectorAll("#gridAtalhosRapidos button");
+          let botaoAtual = null;
+          botoes.forEach(function (b) {
+            if ((b.textContent || "").trim() === texto) botaoAtual = b;
+          });
+          renderizarSublistaAtalho(texto, botaoAtual);
+        }, 0);
+        return;
+      }
 
-    const voltar = ev.target.closest(
-      'section[data-tela="ck-tarefa"] button.btn-voltar'
-    );
-    if (voltar) {
-      limparSublistaAtalho();
-    }
-  });
+      const voltar = ev.target.closest(
+        'section[data-tela="ck-tarefa"] button.btn-voltar'
+      );
+      if (voltar) {
+        limparSublistaAtalho();
+      }
+    },
+    true
+  );
 })();
